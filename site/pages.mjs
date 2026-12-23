@@ -1,0 +1,190 @@
+// 계산기 페이지 정의. 새 계산기는 lib/<slug>.js(계산 함수) + 여기 항목 + test/<slug>.test.js 를 함께 추가한다.
+// inputs.type: date | number | select. default 'today'는 브라우저에서 오늘 날짜로 채운다.
+// outputs.format: won | days | number | hours | bool | text | m2 | pyeong | table
+export const pages = [
+  {
+    slug: 'severance',
+    module: 'severance.js',
+    fn: 'severance',
+    title: '퇴직금 계산기 (평균임금·재직일수 자동 계산)',
+    h1: '퇴직금 계산기',
+    description: '입사일, 마지막 근무일, 최근 3개월 급여만 넣으면 평균임금과 예상 퇴직금을 바로 계산합니다. 상여금·연차수당 반영 방법과 계산식 근거를 함께 설명합니다.',
+    category: '근로·급여',
+    inputs: [
+      { id: 'start', label: '입사일', type: 'date', default: '2022-03-02' },
+      { id: 'lastDay', label: '마지막 근무일', type: 'date', default: 'today' },
+      { id: 'wage3m', label: '퇴직 전 3개월 급여 합계 (세전, 원)', type: 'number', default: 9000000, step: 10000 },
+      { id: 'bonusYear', label: '최근 1년 상여금 합계 (원, 없으면 0)', type: 'number', default: 0, step: 10000 },
+      { id: 'leavePay', label: '최근 1년 연차수당 (원, 없으면 0)', type: 'number', default: 0, step: 10000 },
+    ],
+    outputs: [
+      { key: 'amount', label: '예상 퇴직금 (세전)', format: 'won', main: true },
+      { key: 'eligible', label: '퇴직금 대상 (1년 이상 근무)', format: 'bool' },
+      { key: 'avgDaily', label: '1일 평균임금', format: 'won' },
+      { key: 'serviceDays', label: '재직일수', format: 'days' },
+      { key: 'periodFrom', label: '평균임금 산정 시작일', format: 'text' },
+      { key: 'periodDays', label: '평균임금 산정 기간', format: 'days' },
+    ],
+    body: `
+<h2>계산식</h2>
+<p><b>퇴직금 = 1일 평균임금 × 30일 × (재직일수 ÷ 365)</b></p>
+<p>1일 평균임금은 퇴직일 이전 3개월 동안 받은 임금 총액을 그 기간의 날짜 수(89~92일)로 나눈 값입니다. 퇴직일은 마지막 근무일의 다음 날입니다.</p>
+<h2>상여금과 연차수당은 어떻게 넣나요?</h2>
+<p>최근 1년 동안 받은 상여금과 연차수당은 전액이 아니라 <b>3/12</b>만 3개월 임금에 더합니다. 이 계산기는 입력한 연간 금액에 자동으로 3/12을 곱합니다.</p>
+<h2>주의할 점</h2>
+<ul>
+<li>계속 근로기간이 1년 이상이고, 4주 평균 1주 소정근로시간이 15시간 이상이어야 퇴직금 대상입니다.</li>
+<li>평균임금이 통상임금보다 적으면 통상임금으로 계산합니다. 이 계산기는 이 경우를 따로 보정하지 않습니다.</li>
+<li>결과는 세전 금액입니다. 실제 지급액은 퇴직소득세를 뺀 금액입니다.</li>
+<li>정확한 금액은 회사나 고용노동부 퇴직금 계산기로 한 번 더 확인하세요.</li>
+</ul>`,
+    sources: [
+      { label: '근로자퇴직급여 보장법 제8조', url: 'https://www.law.go.kr/법령/근로자퇴직급여보장법' },
+      { label: '근로기준법 제2조 (평균임금 정의)', url: 'https://www.law.go.kr/법령/근로기준법' },
+    ],
+  },
+  {
+    slug: 'weekly-holiday-pay',
+    module: 'weekly-holiday.js',
+    fn: 'weeklyHolidayPay',
+    title: '주휴수당 계산기 (주 15시간 기준, 월 환산까지)',
+    h1: '주휴수당 계산기',
+    description: '시급과 주 근무시간을 넣으면 주휴시간과 주휴수당, 한 달 기준 금액을 계산합니다. 주 15시간 미만, 40시간 초과일 때 계산 방법도 설명합니다.',
+    category: '근로·급여',
+    inputs: [
+      { id: 'hourly', label: '시급 (원)', type: 'number', default: 10000, step: 10 },
+      { id: 'weeklyHours', label: '1주 소정근로시간 (시간)', type: 'number', default: 20, step: 0.5 },
+    ],
+    outputs: [
+      { key: 'amount', label: '1주 주휴수당', format: 'won', main: true },
+      { key: 'eligible', label: '주휴수당 대상 (주 15시간 이상)', format: 'bool' },
+      { key: 'holidayHours', label: '주휴시간', format: 'hours' },
+      { key: 'monthly', label: '한 달 환산 (약 4.345주)', format: 'won' },
+    ],
+    body: `
+<h2>계산식</h2>
+<p><b>주휴수당 = (1주 소정근로시간 ÷ 40) × 8시간 × 시급</b></p>
+<p>1주 소정근로시간이 40시간을 넘어도 40시간으로 계산하므로 주휴시간은 최대 8시간입니다.</p>
+<h2>받을 수 있는 조건</h2>
+<ul>
+<li>1주 소정근로시간이 15시간 이상이어야 합니다.</li>
+<li>그 주에 정해진 근무일을 모두 나와야(개근) 합니다.</li>
+</ul>
+<h2>주의할 점</h2>
+<ul>
+<li>최저임금은 해마다 바뀝니다. 시급 칸에는 실제로 받는 시급을 넣으세요.</li>
+<li>한 달 환산은 1년 365일을 7일과 12개월로 나눈 약 4.345주를 곱한 값입니다.</li>
+<li>월급제라면 보통 월급에 주휴수당이 이미 들어 있습니다. 월 209시간(주 40시간 + 주휴 8시간 기준)이 그 계산입니다.</li>
+</ul>
+<h2>예시</h2>
+<p>시급 10,000원으로 주 20시간 일하면 주휴시간은 20 ÷ 40 × 8 = 4시간이고, 주휴수당은 4 × 10,000 = 40,000원입니다. 한 달로 바꾸면 약 173,800원입니다.</p>`,
+    sources: [
+      { label: '근로기준법 제55조 (휴일)', url: 'https://www.law.go.kr/법령/근로기준법' },
+      { label: '근로기준법 시행령 제30조', url: 'https://www.law.go.kr/법령/근로기준법시행령' },
+    ],
+  },
+  {
+    slug: 'loan-interest',
+    module: 'loan.js',
+    fn: 'loan',
+    title: '대출 이자 계산기 (원리금균등·원금균등·만기일시 비교)',
+    h1: '대출 이자 계산기',
+    description: '대출 금액, 연 금리, 기간을 넣으면 상환 방식별 월 납입액과 총이자를 계산하고 회차별 상환표를 보여 줍니다.',
+    category: '금융·대출',
+    inputs: [
+      { id: 'principal', label: '대출 금액 (원)', type: 'number', default: 100000000, step: 1000000 },
+      { id: 'annualRate', label: '연 금리 (%)', type: 'number', default: 4.5, step: 0.01 },
+      { id: 'months', label: '기간 (개월)', type: 'number', default: 360, step: 1, integer: true },
+      { id: 'method', label: '상환 방식', type: 'select', default: 'equal-payment', options: [
+        ['equal-payment', '원리금균등'], ['equal-principal', '원금균등'], ['bullet', '만기일시'],
+      ] },
+    ],
+    outputs: [
+      { key: 'firstPayment', label: '첫 달 납입액', format: 'won', main: true },
+      { key: 'lastPayment', label: '마지막 달 납입액', format: 'won' },
+      { key: 'totalInterest', label: '총이자', format: 'won' },
+      { key: 'totalPayment', label: '총 상환액', format: 'won' },
+      { key: 'rows', label: '회차별 상환표', format: 'table', columns: [
+        ['n', '회차'], ['payment', '납입액'], ['principal', '원금'], ['interest', '이자'], ['balance', '잔액'],
+      ] },
+    ],
+    body: `
+<h2>상환 방식 차이</h2>
+<ul>
+<li><b>원리금균등</b>: 매달 같은 금액을 냅니다. 초반에는 이자 비중이 크고 뒤로 갈수록 원금 비중이 커집니다.</li>
+<li><b>원금균등</b>: 매달 같은 원금에 남은 잔액 이자를 더해 냅니다. 첫 달 부담이 가장 크고 총이자는 원리금균등보다 적습니다.</li>
+<li><b>만기일시</b>: 매달 이자만 내고 마지막 달에 원금을 한 번에 갚습니다. 총이자가 가장 많습니다.</li>
+</ul>
+<h2>계산식 (원리금균등)</h2>
+<p><b>월 납입액 = 원금 × r ÷ (1 − (1 + r)<sup>−n</sup>)</b>, r = 연 금리 ÷ 12, n = 개월 수</p>
+<h2>주의할 점</h2>
+<p>실제 대출은 거치기간, 중도상환수수료, 변동금리, 일할 계산 때문에 금액이 조금 다를 수 있습니다. 이 계산 결과는 비교용 참고 값입니다.</p>`,
+    sources: [
+      { label: '금융감독원 금융소비자 정보포털 파인', url: 'https://fine.fss.or.kr' },
+    ],
+  },
+  {
+    slug: 'age',
+    module: 'age.js',
+    fn: 'age',
+    title: '만 나이 계산기 (연 나이·살아온 날·다음 생일까지)',
+    h1: '만 나이 계산기',
+    description: '생년월일을 넣으면 오늘 기준 만 나이와 연 나이, 살아온 날 수, 다음 생일까지 남은 날을 계산합니다. 2023년 만 나이 통일법 기준입니다.',
+    category: '날짜·생활',
+    inputs: [
+      { id: 'birth', label: '생년월일', type: 'date', default: '1990-05-15' },
+      { id: 'base', label: '기준일', type: 'date', default: 'today' },
+    ],
+    outputs: [
+      { key: 'international', label: '만 나이', format: 'age', main: true },
+      { key: 'yearAge', label: '연 나이 (현재 연도 − 출생 연도)', format: 'age' },
+      { key: 'daysLived', label: '살아온 날', format: 'days' },
+      { key: 'daysToBirthday', label: '다음 생일까지', format: 'days' },
+    ],
+    body: `
+<h2>만 나이 계산 방법</h2>
+<p>기준일 연도에서 출생 연도를 뺀 뒤, 올해 생일이 아직 지나지 않았으면 1을 더 뺍니다. 2023년 6월 28일부터 법령과 계약서의 나이는 특별한 규정이 없으면 만 나이로 봅니다.</p>
+<h2>연 나이는 언제 쓰나요?</h2>
+<p>병역법과 청소년보호법 등 일부 법은 지금도 현재 연도에서 출생 연도를 뺀 연 나이를 씁니다.</p>
+<h2>2월 29일생은?</h2>
+<p>평년에는 2월 29일이 없으므로 3월 1일에 나이가 한 살 오르는 것으로 계산합니다.</p>
+<h2>예시</h2>
+<p>1990년 5월 15일생은 2026년 5월 14일에는 만 35세이고, 생일인 5월 15일부터 만 36세입니다. 같은 해 연 나이는 생일과 관계없이 2026 − 1990 = 36세입니다.</p>`,
+    sources: [
+      { label: '민법 제158조 (나이의 계산과 표시)', url: 'https://www.law.go.kr/법령/민법' },
+    ],
+  },
+  {
+    slug: 'pyeong',
+    module: 'pyeong.js',
+    fn: 'pyeong',
+    title: '평수 계산기 (평 ↔ 제곱미터 변환)',
+    h1: '평수 계산기',
+    description: '평을 제곱미터(㎡)로, 제곱미터를 평으로 바로 바꿉니다. 아파트 전용면적과 공급면적 차이도 함께 설명합니다.',
+    category: '날짜·생활',
+    inputs: [
+      { id: 'value', label: '면적', type: 'number', default: 84, step: 0.01 },
+      { id: 'unit', label: '입력 단위', type: 'select', default: 'm2', options: [['m2', '제곱미터(㎡)'], ['pyeong', '평']] },
+    ],
+    outputs: [
+      { key: 'pyeong', label: '평', format: 'pyeong', main: true },
+      { key: 'm2', label: '제곱미터', format: 'm2' },
+    ],
+    body: `
+<h2>환산 기준</h2>
+<p><b>1평 = 400 ÷ 121 ㎡ ≈ 3.3058㎡</b>, 1㎡ ≈ 0.3025평</p>
+<h2>"84㎡가 34평"인 이유</h2>
+<p>아파트 분양 광고의 평형은 보통 <b>공급면적</b>(전용면적 + 계단·복도 같은 주거공용면적) 기준입니다. 전용 84㎡를 그대로 바꾸면 약 25.4평이지만, 공용면적을 더한 공급면적이 약 112㎡라서 34평형이라고 부릅니다.</p>
+<h2>주의할 점</h2>
+<p>법정 계량 단위는 제곱미터이며, 평은 관습적으로만 씁니다. 계약서와 등기부는 ㎡ 기준으로 확인하세요.</p>
+<h2>자주 찾는 면적</h2>
+<ul>
+<li>전용 59㎡ ≈ 17.8평 (보통 24평형으로 부릅니다)</li>
+<li>전용 84㎡ ≈ 25.4평 (보통 33~34평형으로 부릅니다)</li>
+<li>원룸 20㎡ ≈ 6.0평</li>
+</ul>`,
+    sources: [
+      { label: '계량에 관한 법률', url: 'https://www.law.go.kr/법령/계량에관한법률' },
+    ],
+  },
+];

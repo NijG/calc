@@ -1,0 +1,10 @@
+{
+  "siteName": "생활 계산기",
+  "baseUrl": "https://example.github.io/calc",
+  "lang": "ko",
+  "ads": {
+    "provider": "",
+    "client": "",
+    "slots": { "top": "", "bottom": "" }
+  }
+}

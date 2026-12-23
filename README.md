@@ -1,0 +1,34 @@
+# 생활 계산기 정적 사이트 (PoC)
+
+외부 의존성 없이 Node.js 내장 모듈만 쓴다. 아이디어 검토는 [IDEAS.md](IDEAS.md).
+
+## 명령
+
+| 명령 | 하는 일 |
+|---|---|
+| `npm test` | 계산 함수 테스트 + 모든 페이지가 빌드 규칙을 지키는지 확인 |
+| `npm run build` | `dist/`에 배포용 정적 사이트 생성 (광고 설정이 없으면 광고 자리 없음) |
+| `npm run dev` | 광고 자리를 점선으로 보여 주는 빌드 후 http://127.0.0.1:4040 실행 |
+
+## 구조
+
+- `lib/<name>.js` 계산 함수. 브라우저와 테스트가 같은 파일을 쓴다.
+- `site/pages.mjs` 페이지 정의(제목, 설명, 입력, 출력, 본문, 근거).
+- `client/app.js` 페이지의 폼을 계산 함수에 연결하는 공통 스크립트.
+- `build.mjs` 페이지 HTML, `sitemap.xml`, `robots.txt`, 구조화 데이터(JSON-LD) 생성. `validate()`가 아래 규칙을 검사한다.
+- `site.config.json` 사이트 이름, 배포 주소(`baseUrl`), 광고 설정.
+
+## 페이지 규칙 (build.mjs `validate`)
+
+- slug는 소문자·숫자·하이픈, 중복 금지
+- title 60자 이하, description 50~160자
+- 설명 본문 300자 이상 (얇은 페이지 방지)
+- 근거 링크 1개 이상
+- `test/<slug>.test.js`가 있어야 빌드된다
+
+## 자동화 계획 (PoC 다음 단계)
+
+1. 사용자가 배포 저장소와 주소를 정한다 (GitHub Pages 또는 Cloudflare Pages).
+2. Claude Code 예약 작업이 하루 1개씩 계산기를 추가한다: 주제 선정 → `lib` + `pages.mjs` + 테스트 작성 → `npm test` → 통과하면 빌드·커밋·배포. 실패하면 되돌린다.
+3. 페이지가 20~30개 쌓이고 방문이 생기면 사용자가 광고(애드센스·애드핏)를 신청하고 `site.config.json`의 `ads`에 값을 넣는다.
+4. Google Search Console과 네이버 서치어드바이저에 사이트맵을 등록한다 (사용자 계정 필요).

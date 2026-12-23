@@ -1,0 +1,142 @@
+// 정적 사이트 빌드: site/pages.mjs + lib/*.js → dist/
+// 사용: node build.mjs [--dev]   (--dev면 광고 자리를 점선 상자로 보여 준다)
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { pages } from './site/pages.mjs';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const dist = path.join(root, 'dist');
+const cfg = JSON.parse(fs.readFileSync(path.join(root, 'site.config.json'), 'utf8'));
+const dev = process.argv.includes('--dev');
+const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const url = p => `${cfg.baseUrl.replace(/\/$/, '')}/${p}`;
+
+export function validate(list) {
+  const errors = [];
+  const slugs = new Set();
+  for (const p of list) {
+    const at = `[${p.slug}]`;
+    if (!/^[a-z0-9-]+$/.test(p.slug || '')) errors.push(`${at} slug는 소문자·숫자·하이픈만`);
+    if (slugs.has(p.slug)) errors.push(`${at} slug 중복`);
+    slugs.add(p.slug);
+    if (!fs.existsSync(path.join(root, 'lib', p.module || ''))) errors.push(`${at} lib/${p.module} 없음`);
+    if (!p.title || p.title.length > 60) errors.push(`${at} title은 1~60자`);
+    if (!p.description || p.description.length < 50 || p.description.length > 160) errors.push(`${at} description은 50~160자`);
+    if (!p.inputs?.length || !p.outputs?.some(o => o.main)) errors.push(`${at} inputs와 main output 필요`);
+    if (!p.sources?.length) errors.push(`${at} 근거(sources) 필요`);
+    if ((p.body || '').replace(/<[^>]+>/g, '').trim().length < 300) errors.push(`${at} 설명 본문이 300자 미만`);
+    if (!fs.existsSync(path.join(root, 'test', `${p.slug}.test.js`))) errors.push(`${at} test/${p.slug}.test.js 없음`);
+  }
+  return errors;
+}
+
+function adSlot(name) {
+  const a = cfg.ads;
+  if (a.provider === 'adsense' && a.client && a.slots[name]) {
+    return `<ins class="adsbygoogle ad-slot" style="display:block" data-ad-client="${esc(a.client)}" data-ad-slot="${esc(a.slots[name])}" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script>`;
+  }
+  return dev ? `<div class="ad-slot dev">광고 자리 (${name})</div>` : '';
+}
+
+function layout({ title, description, canonical, body, jsonld, depth }) {
+  const up = depth ? '../' : './';
+  const adHead = cfg.ads.provider === 'adsense' && cfg.ads.client
+    ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(cfg.ads.client)}" crossorigin="anonymous"></script>` : '';
+  return `<!doctype html>
+<html lang="${cfg.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${esc(canonical)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${esc(canonical)}">
+<link rel="stylesheet" href="${up}style.css">
+${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}
+${adHead}
+</head>
+<body>
+<header class="site"><div class="inner"><a class="logo" href="${up}">${esc(cfg.siteName)}</a></div></header>
+<main>
+${body}
+</main>
+<footer class="site"><div class="inner">계산 결과는 참고용이며 법적 효력이 없습니다. 중요한 결정 전에는 관련 기관에서 다시 확인하세요.</div></footer>
+</body>
+</html>
+`;
+}
+
+function input(i) {
+  const id = `f-${i.id}`;
+  if (i.type === 'select') {
+    const opts = i.options.map(([v, l]) => `<option value="${esc(v)}"${v === i.default ? ' selected' : ''}>${esc(l)}</option>`).join('');
+    return `<label for="${id}">${esc(i.label)}</label><select id="${id}" name="${i.id}">${opts}</select>`;
+  }
+  const val = i.default === 'today' ? '' : ` value="${esc(i.default)}"`;
+  const step = i.step ? ` step="${i.step}"` : '';
+  const mode = i.type === 'number' ? ' inputmode="decimal" min="0"' : '';
+  return `<label for="${id}">${esc(i.label)}</label><input id="${id}" name="${i.id}" type="${i.type}"${val}${step}${mode} required>`;
+}
+
+function calcPage(p) {
+  const canonical = url(`${p.slug}/`);
+  const config = { module: p.module, fn: p.fn, inputs: p.inputs, outputs: p.outputs };
+  const body = `
+<h1>${esc(p.h1)}</h1>
+<p class="lead">${esc(p.description)}</p>
+${adSlot('top')}
+<div class="card"><form id="calc-form" novalidate>${p.inputs.map(input).join('\n')}</form></div>
+<div class="card" id="calc-result" aria-live="polite"><noscript>이 계산기는 자바스크립트가 필요합니다.</noscript></div>
+${adSlot('bottom')}
+<article class="card">${p.body}
+<h2>근거</h2>
+<ul class="sources">${p.sources.map(s => `<li><a href="${esc(s.url)}" rel="nofollow noopener" target="_blank">${esc(s.label)}</a></li>`).join('')}</ul>
+<p class="updated">마지막 확인: ${today}</p>
+</article>
+<script type="application/json" id="calc-config">${JSON.stringify(config).replace(/</g, '\\u003c')}</script>
+<script type="module" src="../app.js"></script>`;
+  const jsonld = {
+    '@context': 'https://schema.org', '@type': 'WebApplication', name: p.h1, description: p.description,
+    url: canonical, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', inLanguage: 'ko',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
+  };
+  return layout({ title: `${p.title} | ${cfg.siteName}`, description: p.description, canonical, body, jsonld, depth: 1 });
+}
+
+function indexPage(list) {
+  const cats = [...new Set(list.map(p => p.category))];
+  const body = `
+<h1>${esc(cfg.siteName)}</h1>
+<p class="lead">퇴직금, 주휴수당, 대출 이자, 만 나이, 평수처럼 자주 찾는 계산을 바로 해 볼 수 있습니다. 모든 계산식에 법령·공식 근거를 함께 적었습니다.</p>
+${cats.map(c => `<h2>${esc(c)}</h2><ul class="calc-list">${list.filter(p => p.category === c).map(p => `<li><a href="./${p.slug}/"><b>${esc(p.h1)}</b><small>${esc(p.description.slice(0, 60))}…</small></a></li>`).join('')}</ul>`).join('\n')}`;
+  return layout({ title: `${cfg.siteName}: 퇴직금·주휴수당·대출 이자 계산`, description: '퇴직금, 주휴수당, 대출 이자, 만 나이, 평수 계산을 한곳에서. 계산식과 법령 근거를 함께 설명하는 무료 생활 계산기 모음입니다.', canonical: url(''), body, depth: 0 });
+}
+
+function build() {
+  const errors = validate(pages);
+  if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
+  fs.rmSync(dist, { recursive: true, force: true });
+  fs.mkdirSync(path.join(dist, 'lib'), { recursive: true });
+  for (const f of fs.readdirSync(path.join(root, 'lib'))) fs.copyFileSync(path.join(root, 'lib', f), path.join(dist, 'lib', f));
+  fs.copyFileSync(path.join(root, 'client', 'app.js'), path.join(dist, 'app.js'));
+  fs.copyFileSync(path.join(root, 'site', 'style.css'), path.join(dist, 'style.css'));
+  fs.writeFileSync(path.join(dist, 'index.html'), indexPage(pages));
+  for (const p of pages) {
+    fs.mkdirSync(path.join(dist, p.slug), { recursive: true });
+    fs.writeFileSync(path.join(dist, p.slug, 'index.html'), calcPage(p));
+  }
+  const urls = [url(''), ...pages.map(p => url(`${p.slug}/`))];
+  fs.writeFileSync(path.join(dist, 'sitemap.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${esc(u)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+  fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${url('sitemap.xml')}\n`);
+  fs.writeFileSync(path.join(dist, '.nojekyll'), '');
+  console.log(`dist/ 에 ${pages.length}개 계산기 페이지를 만들었습니다.`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) build();

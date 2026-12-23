@@ -1,0 +1,31 @@
+:root { --fg: #1d2330; --muted: #5d6676; --line: #e3e7ee; --bg: #f6f8fb; --card: #fff; --accent: #2f6fed; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.65 -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: var(--fg); background: var(--bg); }
+a { color: var(--accent); }
+header.site { background: var(--card); border-bottom: 1px solid var(--line); }
+header.site .inner, main, footer.site .inner { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+header.site .inner { display: flex; align-items: center; height: 56px; }
+header.site a.logo { font-weight: 700; text-decoration: none; color: var(--fg); }
+main { padding: 20px 16px 40px; }
+h1 { font-size: 1.6rem; margin: .4em 0 .2em; }
+.lead { color: var(--muted); margin: 0 0 1.2em; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+form label { display: block; font-size: .92rem; color: var(--muted); margin: 10px 0 4px; }
+form input, form select { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+#calc-result .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+#calc-result .row:last-child { border-bottom: 0; }
+#calc-result .row.main b { font-size: 1.5rem; color: var(--accent); }
+#calc-result .error { color: #c0392b; }
+.table-wrap { overflow-x: auto; max-height: 420px; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+summary { cursor: pointer; padding: 8px 0; color: var(--accent); }
+.ad-slot { min-height: 100px; margin: 16px 0; }
+.ad-slot.dev { border: 2px dashed #c9d3e3; display: flex; align-items: center; justify-content: center; color: #93a0b5; font-size: .85rem; }
+article h2 { font-size: 1.15rem; margin-top: 1.6em; }
+.sources { font-size: .9rem; color: var(--muted); }
+.updated { font-size: .85rem; color: var(--muted); }
+ul.calc-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+ul.calc-list a { display: block; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-decoration: none; color: var(--fg); }
+ul.calc-list small { display: block; color: var(--muted); margin-top: 4px; }
+footer.site { border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; padding: 20px 0; }
