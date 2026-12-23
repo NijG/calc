@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pages } from './site/pages.mjs';
+import { infoPages } from './site/info.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(root, 'dist');
@@ -33,6 +34,16 @@ export function validate(list) {
     for (const s of p.sources || []) if (!/^https:\/\//.test(s.url || '')) errors.push(`${at} 근거 주소는 https://로 시작해야 함`);
   }
   return errors;
+}
+
+// 같은 분류의 계산기를 먼저, 모자라면 다른 분류에서 채워 n개를 고른다.
+export function related(p, list, n = 4) {
+  const others = list.filter(q => q.slug !== p.slug);
+  return [...others.filter(q => q.category === p.category), ...others.filter(q => q.category !== p.category)].slice(0, n);
+}
+
+function calcList(list, prefix) {
+  return `<ul class="calc-list">${list.map(p => `<li><a href="${prefix}${p.slug}/"><b>${esc(p.h1)}</b><small>${esc(p.description.slice(0, 60))}…</small></a></li>`).join('')}</ul>`;
 }
 
 function adSlot(name) {
@@ -71,7 +82,10 @@ ${adHead}
 <main>
 ${body}
 </main>
-<footer class="site"><div class="inner">계산 결과는 참고용이며 법적 효력이 없습니다. 중요한 결정 전에는 관련 기관에서 다시 확인하세요.</div></footer>
+<footer class="site"><div class="inner">
+<nav class="footer-links"><a href="${up}">전체 계산기</a> · <a href="${up}about/">사이트 소개</a> · <a href="${up}privacy/">개인정보처리방침</a> · <a href="${esc(cfg.contactUrl)}" rel="noopener" target="_blank">문의</a></nav>
+<p>계산 결과는 참고용이며 법적 효력이 없습니다. 중요한 결정 전에는 관련 기관에서 다시 확인하세요.</p>
+</div></footer>
 </body>
 </html>
 `;
@@ -104,6 +118,7 @@ ${adSlot('bottom')}
 <ul class="sources">${p.sources.map(s => `<li><a href="${esc(s.url)}" rel="nofollow noopener" target="_blank">${esc(s.label)}</a></li>`).join('')}</ul>
 <p class="updated">마지막 확인: ${esc(p.checked)}</p>
 </article>
+<nav class="related"><h2>함께 쓰는 계산기</h2>${calcList(related(p, pages), '../')}</nav>
 <script type="application/json" id="calc-config">${JSON.stringify(config).replace(/</g, '\\u003c')}</script>
 <script type="module" src="../app.js"></script>`;
   const jsonld = {
@@ -119,8 +134,17 @@ function indexPage(list) {
   const body = `
 <h1>${esc(cfg.siteName)}</h1>
 <p class="lead">자주 찾는 생활 계산 ${list.length}가지를 바로 해 볼 수 있습니다. 모든 계산식에 법령·공식 근거를 함께 적었고, 입력한 값은 이 브라우저 밖으로 보내지 않습니다.</p>
-${cats.map(c => `<h2>${esc(c)}</h2><ul class="calc-list">${list.filter(p => p.category === c).map(p => `<li><a href="./${p.slug}/"><b>${esc(p.h1)}</b><small>${esc(p.description.slice(0, 60))}…</small></a></li>`).join('')}</ul>`).join('\n')}`;
-  return layout({ title: `${cfg.siteName}: 퇴직금·주휴수당·대출 이자 계산`, description: '퇴직금, 주휴수당, 대출 이자, 만 나이, 평수 계산을 한곳에서. 계산식과 법령 근거를 함께 설명하는 무료 생활 계산기 모음입니다.', canonical: url(''), body, depth: 0 });
+${cats.map(c => `<h2>${esc(c)}</h2>${calcList(list.filter(p => p.category === c), './')}`).join('\n')}`;
+  return layout({ title: `${cfg.siteName}: 퇴직금·주휴수당·대출 이자 계산`, description: `퇴직금, 주휴수당, 대출 이자, 연차 등 생활 계산 ${list.length}가지를 한곳에서. 계산식과 법령 근거를 함께 설명하는 무료 생활 계산기 모음입니다.`, canonical: url(''), body, depth: 0 });
+}
+
+function infoPage(ip) {
+  const body = `
+<h1>${esc(ip.title)}</h1>
+<article class="card">${ip.body}
+<p class="updated">시행·수정일: ${esc(ip.updated)}</p>
+</article>`;
+  return layout({ title: `${ip.title} | ${cfg.siteName}`, description: ip.description, canonical: url(`${ip.slug}/`), body, depth: 1 });
 }
 
 function build() {
@@ -136,8 +160,13 @@ function build() {
     fs.mkdirSync(path.join(dist, p.slug), { recursive: true });
     fs.writeFileSync(path.join(dist, p.slug, 'index.html'), calcPage(p));
   }
+  const info = infoPages(cfg);
+  for (const ip of info) {
+    fs.mkdirSync(path.join(dist, ip.slug), { recursive: true });
+    fs.writeFileSync(path.join(dist, ip.slug, 'index.html'), infoPage(ip));
+  }
   const latest = pages.map(p => p.checked).sort().at(-1);
-  const urls = [[url(''), latest], ...pages.map(p => [url(`${p.slug}/`), p.checked])];
+  const urls = [[url(''), latest], ...pages.map(p => [url(`${p.slug}/`), p.checked]), ...info.map(ip => [url(`${ip.slug}/`), ip.updated])];
   fs.writeFileSync(path.join(dist, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${esc(u)}</loc><lastmod>${d}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   fs.writeFileSync(path.join(dist, '404.html'), layout({ title: `페이지를 찾을 수 없습니다 | ${cfg.siteName}`, description: '요청한 계산기 페이지를 찾을 수 없습니다. 첫 화면에서 다른 계산기를 찾아보세요.', canonical: url(''), body: `<h1>페이지를 찾을 수 없습니다</h1><p><a href="${esc(url(''))}">계산기 목록으로 가기</a></p>`, depth: 'abs' }));

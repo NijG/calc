@@ -2,6 +2,7 @@
   "siteName": "생활 계산기",
   "baseUrl": "https://nijg.github.io/calc",
   "lang": "ko",
+  "contactUrl": "https://github.com/NijG/calc/issues",
   "verification": {
     "google": "iaB-mzloeNej9JtvT9wLQs-ogatSIo0qVNuZsrdeKfM",
     "naver": ""

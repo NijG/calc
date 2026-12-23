@@ -29,3 +29,6 @@ ul.calc-list { list-style: none; padding: 0; display: grid; grid-template-column
 ul.calc-list a { display: block; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-decoration: none; color: var(--fg); }
 ul.calc-list small { display: block; color: var(--muted); margin-top: 4px; }
 footer.site { border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; padding: 20px 0; }
+nav.related h2 { font-size: 1.15rem; margin: 8px 0 0; }
+.footer-links { margin-bottom: 6px; }
+.footer-links a { color: var(--muted); }

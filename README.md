@@ -14,9 +14,10 @@
 
 - `lib/<name>.js` 계산 함수. 브라우저와 테스트가 같은 파일을 쓴다.
 - `site/pages.mjs` 페이지 정의(제목, 설명, 입력, 출력, 본문, 근거).
+- `site/info.mjs` 안내 페이지(`/about/` 사이트 소개, `/privacy/` 개인정보처리방침). 광고 심사에 필요하다. 광고를 켜거나 수집하는 정보가 바뀌면 개인정보처리방침과 `updated`를 고친다.
 - `client/app.js` 페이지의 폼을 계산 함수에 연결하는 공통 스크립트.
-- `build.mjs` 페이지 HTML, `sitemap.xml`, `robots.txt`, 구조화 데이터(JSON-LD) 생성. `validate()`가 아래 규칙을 검사한다.
-- `site.config.json` 사이트 이름, 배포 주소(`baseUrl`), 광고 설정.
+- `build.mjs` 페이지 HTML, `sitemap.xml`, `robots.txt`, 구조화 데이터(JSON-LD) 생성. 계산기 페이지 아래에 "함께 쓰는 계산기"(같은 분류 먼저, 4개)를, 모든 페이지 하단에 소개·개인정보처리방침·문의 링크를 넣는다. `validate()`가 아래 규칙을 검사한다.
+- `site.config.json` 사이트 이름, 배포 주소(`baseUrl`), 문의 주소(`contactUrl`, GitHub 이슈), 검색 엔진 인증, 광고 설정.
 
 ## 페이지 규칙 (build.mjs `validate`)
 
@@ -29,9 +30,9 @@
 ## 배포와 자동화
 
 - 사이트: https://nijg.github.io/calc/ (저장소 NijG/calc, `main` push → GitHub Actions가 테스트·빌드·배포)
-- Claude Code 예약 작업 `calc-site-daily`가 매일 TOPICS.md에서 계산기 1개를 추가한다. 규칙은 CLAUDE.md.
+- Claude Code 예약 작업 `calc-site-daily`가 하루 두 번(약 11:40, 23:40 KST) TOPICS.md에서 계산기 1개씩 추가한다. 남은 주제가 5개 미만이면 새 주제 10개를 TOPICS.md에 보탠다. 규칙은 CLAUDE.md.
 - 검색 등록 (2026-12-24 완료, 사이트맵 제출과 수집 요청까지):
   - Google Search Console: URL 접두어 속성 `https://nijg.github.io/calc/`, 인증 코드는 `site.config.json`의 `verification.google`.
   - 네이버 서치어드바이저: 호스트 단위만 받으므로 `https://nijg.github.io`로 등록했다. 인증 태그는 별도 저장소 NijG/nijg.github.io(`E:\nijg.github.io`)의 `index.html`에 있다. 그 저장소의 `robots.txt`가 호스트 전체에 적용되며 `/calc/sitemap.xml`을 알린다(`/calc/robots.txt`는 크롤러가 읽지 않는다).
 - 사용자가 할 일:
-  - 페이지가 20~30개 쌓이고 방문이 생기면 광고(애드센스·애드핏)를 신청하고 `ads`에 값을 넣는다. 애드센스는 보통 본인 도메인이 필요하다.
+  - 페이지가 20~30개 쌓이고 방문이 생기면 광고(애드센스·애드핏)를 신청하고 `ads`에 값을 넣는다. github.io는 공개 접미사 목록에 있어서 애드센스에는 `nijg.github.io`를 사이트로 등록하고, `ads.txt`는 NijG/nijg.github.io 저장소 루트에 둔다.
