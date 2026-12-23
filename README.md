@@ -30,6 +30,8 @@
 
 - 사이트: https://nijg.github.io/calc/ (저장소 NijG/calc, `main` push → GitHub Actions가 테스트·빌드·배포)
 - Claude Code 예약 작업 `calc-site-daily`가 매일 TOPICS.md에서 계산기 1개를 추가한다. 규칙은 CLAUDE.md.
+- 검색 등록 (2026-12-24 완료, 사이트맵 제출과 수집 요청까지):
+  - Google Search Console: URL 접두어 속성 `https://nijg.github.io/calc/`, 인증 코드는 `site.config.json`의 `verification.google`.
+  - 네이버 서치어드바이저: 호스트 단위만 받으므로 `https://nijg.github.io`로 등록했다. 인증 태그는 별도 저장소 NijG/nijg.github.io(`E:\nijg.github.io`)의 `index.html`에 있다. 그 저장소의 `robots.txt`가 호스트 전체에 적용되며 `/calc/sitemap.xml`을 알린다(`/calc/robots.txt`는 크롤러가 읽지 않는다).
 - 사용자가 할 일:
-  - Google Search Console과 네이버 서치어드바이저에 사이트를 등록하고, 받은 인증 코드를 `site.config.json`의 `verification`에 넣은 뒤 사이트맵(`sitemap.xml`)을 제출한다.
   - 페이지가 20~30개 쌓이고 방문이 생기면 광고(애드센스·애드핏)를 신청하고 `ads`에 값을 넣는다. 애드센스는 보통 본인 도메인이 필요하다.
