@@ -1,4 +1,6 @@
-// 계산기 페이지 정의. 새 계산기는 lib/<slug>.js(계산 함수) + 여기 항목 + test/<slug>.test.js 를 함께 추가한다.
+// 계산기 페이지 정의. 새 계산기는 lib/<module>.js(계산 함수) + 여기 항목 + test/<slug>.test.js 를 함께 추가한다.
+// category는 기존 값(근로·급여, 금융·대출, 날짜·생활)을 우선 쓰고, 새 분류는 꼭 필요할 때만 만든다.
+// checked: 계산식과 근거를 마지막으로 확인한 날짜(YYYY-MM-DD). 페이지에 "마지막 확인"으로 표시되고 sitemap lastmod가 된다.
 // inputs.type: date | number | select. default 'today'는 브라우저에서 오늘 날짜로 채운다.
 // outputs.format: won | days | number | hours | bool | text | m2 | pyeong | table
 export const pages = [
@@ -10,6 +12,7 @@ export const pages = [
     h1: '퇴직금 계산기',
     description: '입사일, 마지막 근무일, 최근 3개월 급여만 넣으면 평균임금과 예상 퇴직금을 바로 계산합니다. 상여금·연차수당 반영 방법과 계산식 근거를 함께 설명합니다.',
     category: '근로·급여',
+    checked: '2026-12-23',
     inputs: [
       { id: 'start', label: '입사일', type: 'date', default: '2022-03-02' },
       { id: 'lastDay', label: '마지막 근무일', type: 'date', default: 'today' },
@@ -51,6 +54,7 @@ export const pages = [
     h1: '주휴수당 계산기',
     description: '시급과 주 근무시간을 넣으면 주휴시간과 주휴수당, 한 달 기준 금액을 계산합니다. 주 15시간 미만, 40시간 초과일 때 계산 방법도 설명합니다.',
     category: '근로·급여',
+    checked: '2026-12-23',
     inputs: [
       { id: 'hourly', label: '시급 (원)', type: 'number', default: 10000, step: 10 },
       { id: 'weeklyHours', label: '1주 소정근로시간 (시간)', type: 'number', default: 20, step: 0.5 },
@@ -91,6 +95,7 @@ export const pages = [
     h1: '대출 이자 계산기',
     description: '대출 금액, 연 금리, 기간을 넣으면 상환 방식별 월 납입액과 총이자를 계산하고 회차별 상환표를 보여 줍니다.',
     category: '금융·대출',
+    checked: '2026-12-23',
     inputs: [
       { id: 'principal', label: '대출 금액 (원)', type: 'number', default: 100000000, step: 1000000 },
       { id: 'annualRate', label: '연 금리 (%)', type: 'number', default: 4.5, step: 0.01 },
@@ -131,6 +136,7 @@ export const pages = [
     h1: '만 나이 계산기',
     description: '생년월일을 넣으면 오늘 기준 만 나이와 연 나이, 살아온 날 수, 다음 생일까지 남은 날을 계산합니다. 2023년 만 나이 통일법 기준입니다.',
     category: '날짜·생활',
+    checked: '2026-12-23',
     inputs: [
       { id: 'birth', label: '생년월일', type: 'date', default: '1990-05-15' },
       { id: 'base', label: '기준일', type: 'date', default: 'today' },
@@ -162,6 +168,7 @@ export const pages = [
     h1: '평수 계산기',
     description: '평을 제곱미터(㎡)로, 제곱미터를 평으로 바로 바꿉니다. 아파트 전용면적과 공급면적 차이도 함께 설명합니다.',
     category: '날짜·생활',
+    checked: '2026-12-23',
     inputs: [
       { id: 'value', label: '면적', type: 'number', default: 84, step: 0.01 },
       { id: 'unit', label: '입력 단위', type: 'select', default: 'm2', options: [['m2', '제곱미터(㎡)'], ['pyeong', '평']] },

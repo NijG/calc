@@ -9,7 +9,6 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(root, 'dist');
 const cfg = JSON.parse(fs.readFileSync(path.join(root, 'site.config.json'), 'utf8'));
 const dev = process.argv.includes('--dev');
-const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const url = p => `${cfg.baseUrl.replace(/\/$/, '')}/${p}`;
@@ -29,6 +28,9 @@ export function validate(list) {
     if (!p.sources?.length) errors.push(`${at} 근거(sources) 필요`);
     if ((p.body || '').replace(/<[^>]+>/g, '').trim().length < 300) errors.push(`${at} 설명 본문이 300자 미만`);
     if (!fs.existsSync(path.join(root, 'test', `${p.slug}.test.js`))) errors.push(`${at} test/${p.slug}.test.js 없음`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.checked || '')) errors.push(`${at} checked(YYYY-MM-DD) 필요`);
+    if (!p.category) errors.push(`${at} category 필요`);
+    for (const s of p.sources || []) if (!/^https:\/\//.test(s.url || '')) errors.push(`${at} 근거 주소는 https://로 시작해야 함`);
   }
   return errors;
 }
@@ -42,7 +44,8 @@ function adSlot(name) {
 }
 
 function layout({ title, description, canonical, body, jsonld, depth }) {
-  const up = depth ? '../' : './';
+  // depth: 0 = 사이트 최상위, 1 = 계산기 폴더, 'abs' = 어느 경로에서 열릴지 모르는 페이지(404)
+  const up = depth === 'abs' ? `${cfg.baseUrl.replace(/\/$/, '')}/` : depth ? '../' : './';
   const adHead = cfg.ads.provider === 'adsense' && cfg.ads.client
     ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(cfg.ads.client)}" crossorigin="anonymous"></script>` : '';
   return `<!doctype html>
@@ -57,6 +60,8 @@ function layout({ title, description, canonical, body, jsonld, depth }) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canonical)}">
+${cfg.verification?.google ? `<meta name="google-site-verification" content="${esc(cfg.verification.google)}">` : ''}
+${cfg.verification?.naver ? `<meta name="naver-site-verification" content="${esc(cfg.verification.naver)}">` : ''}
 <link rel="stylesheet" href="${up}style.css">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}
 ${adHead}
@@ -97,7 +102,7 @@ ${adSlot('bottom')}
 <article class="card">${p.body}
 <h2>근거</h2>
 <ul class="sources">${p.sources.map(s => `<li><a href="${esc(s.url)}" rel="nofollow noopener" target="_blank">${esc(s.label)}</a></li>`).join('')}</ul>
-<p class="updated">마지막 확인: ${today}</p>
+<p class="updated">마지막 확인: ${esc(p.checked)}</p>
 </article>
 <script type="application/json" id="calc-config">${JSON.stringify(config).replace(/</g, '\\u003c')}</script>
 <script type="module" src="../app.js"></script>`;
@@ -113,7 +118,7 @@ function indexPage(list) {
   const cats = [...new Set(list.map(p => p.category))];
   const body = `
 <h1>${esc(cfg.siteName)}</h1>
-<p class="lead">퇴직금, 주휴수당, 대출 이자, 만 나이, 평수처럼 자주 찾는 계산을 바로 해 볼 수 있습니다. 모든 계산식에 법령·공식 근거를 함께 적었습니다.</p>
+<p class="lead">자주 찾는 생활 계산 ${list.length}가지를 바로 해 볼 수 있습니다. 모든 계산식에 법령·공식 근거를 함께 적었고, 입력한 값은 이 브라우저 밖으로 보내지 않습니다.</p>
 ${cats.map(c => `<h2>${esc(c)}</h2><ul class="calc-list">${list.filter(p => p.category === c).map(p => `<li><a href="./${p.slug}/"><b>${esc(p.h1)}</b><small>${esc(p.description.slice(0, 60))}…</small></a></li>`).join('')}</ul>`).join('\n')}`;
   return layout({ title: `${cfg.siteName}: 퇴직금·주휴수당·대출 이자 계산`, description: '퇴직금, 주휴수당, 대출 이자, 만 나이, 평수 계산을 한곳에서. 계산식과 법령 근거를 함께 설명하는 무료 생활 계산기 모음입니다.', canonical: url(''), body, depth: 0 });
 }
@@ -131,9 +136,11 @@ function build() {
     fs.mkdirSync(path.join(dist, p.slug), { recursive: true });
     fs.writeFileSync(path.join(dist, p.slug, 'index.html'), calcPage(p));
   }
-  const urls = [url(''), ...pages.map(p => url(`${p.slug}/`))];
+  const latest = pages.map(p => p.checked).sort().at(-1);
+  const urls = [[url(''), latest], ...pages.map(p => [url(`${p.slug}/`), p.checked])];
   fs.writeFileSync(path.join(dist, 'sitemap.xml'),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${esc(u)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${esc(u)}</loc><lastmod>${d}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+  fs.writeFileSync(path.join(dist, '404.html'), layout({ title: `페이지를 찾을 수 없습니다 | ${cfg.siteName}`, description: '요청한 계산기 페이지를 찾을 수 없습니다. 첫 화면에서 다른 계산기를 찾아보세요.', canonical: url(''), body: `<h1>페이지를 찾을 수 없습니다</h1><p><a href="${esc(url(''))}">계산기 목록으로 가기</a></p>`, depth: 'abs' }));
   fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${url('sitemap.xml')}\n`);
   fs.writeFileSync(path.join(dist, '.nojekyll'), '');
   console.log(`dist/ 에 ${pages.length}개 계산기 페이지를 만들었습니다.`);

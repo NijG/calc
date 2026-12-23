@@ -1,7 +1,11 @@
 {
   "siteName": "생활 계산기",
-  "baseUrl": "https://example.github.io/calc",
+  "baseUrl": "https://nijg.github.io/calc",
   "lang": "ko",
+  "verification": {
+    "google": "",
+    "naver": ""
+  },
   "ads": {
     "provider": "",
     "client": "",

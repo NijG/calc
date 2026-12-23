@@ -26,9 +26,10 @@
 - 근거 링크 1개 이상
 - `test/<slug>.test.js`가 있어야 빌드된다
 
-## 자동화 계획 (PoC 다음 단계)
+## 배포와 자동화
 
-1. 사용자가 배포 저장소와 주소를 정한다 (GitHub Pages 또는 Cloudflare Pages).
-2. Claude Code 예약 작업이 하루 1개씩 계산기를 추가한다: 주제 선정 → `lib` + `pages.mjs` + 테스트 작성 → `npm test` → 통과하면 빌드·커밋·배포. 실패하면 되돌린다.
-3. 페이지가 20~30개 쌓이고 방문이 생기면 사용자가 광고(애드센스·애드핏)를 신청하고 `site.config.json`의 `ads`에 값을 넣는다.
-4. Google Search Console과 네이버 서치어드바이저에 사이트맵을 등록한다 (사용자 계정 필요).
+- 사이트: https://nijg.github.io/calc/ (저장소 NijG/calc, `main` push → GitHub Actions가 테스트·빌드·배포)
+- Claude Code 예약 작업 `calc-site-daily`가 매일 TOPICS.md에서 계산기 1개를 추가한다. 규칙은 CLAUDE.md.
+- 사용자가 할 일:
+  - Google Search Console과 네이버 서치어드바이저에 사이트를 등록하고, 받은 인증 코드를 `site.config.json`의 `verification`에 넣은 뒤 사이트맵(`sitemap.xml`)을 제출한다.
+  - 페이지가 20~30개 쌓이고 방문이 생기면 광고(애드센스·애드핏)를 신청하고 `ads`에 값을 넣는다. 애드센스는 보통 본인 도메인이 필요하다.
