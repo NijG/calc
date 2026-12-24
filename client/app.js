@@ -28,10 +28,12 @@ function esc(s) {
   return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 }
 
-function table(rows, columns) {
-  const head = columns.map(([, l]) => `<th>${esc(l)}</th>`).join('');
-  const body = rows.map(r => `<tr>${columns.map(([k]) => `<td>${k === 'n' ? r[k] : nf.format(r[k])}</td>`).join('')}</tr>`).join('');
-  return `<details><summary>회차별 상환표 펼치기 (${rows.length}회)</summary><div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></details>`;
+// 표 출력: 숫자는 천 단위 구분, 글자는 그대로. 행에 current가 있으면 강조한다.
+function table(rows, o) {
+  const head = o.columns.map(([, l]) => `<th>${esc(l)}</th>`).join('');
+  const cell = (k, v) => (k === 'n' || typeof v !== 'number' ? esc(v) : nf.format(v));
+  const body = rows.map(r => `<tr${r.current ? ' class="current"' : ''}>${o.columns.map(([k]) => `<td>${cell(k, r[k])}</td>`).join('')}</tr>`).join('');
+  return `<details><summary>${esc(o.label)} 펼치기 (${rows.length}${esc(o.unit || '회')})</summary><div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></details>`;
 }
 
 function run() {
@@ -43,7 +45,7 @@ function run() {
   try {
     const res = fn(args);
     out.innerHTML = cfg.outputs.map(o => {
-      if (o.format === 'table') return table(res[o.key], o.columns);
+      if (o.format === 'table') return table(res[o.key], o);
       return `<div class="row${o.main ? ' main' : ''}"><span>${esc(o.label)}</span><b>${esc(fmt[o.format](res[o.key]))}</b></div>`;
     }).join('');
   } catch (e) {

@@ -32,3 +32,4 @@ footer.site { border-top: 1px solid var(--line); color: var(--muted); font-size:
 nav.related h2 { font-size: 1.15rem; margin: 8px 0 0; }
 .footer-links { margin-bottom: 6px; }
 .footer-links a { color: var(--muted); }
+tr.current td { background: #eef4ff; font-weight: 600; }
