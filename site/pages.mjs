@@ -340,4 +340,54 @@ export const pages = [
       { label: 'WEEKNUM 함수의 두 가지 주 번호 시스템 (Microsoft Learn)', url: 'https://learn.microsoft.com/ko-kr/dax/weeknum-function-dax' },
     ],
   },
+  {
+    slug: 'percent',
+    module: 'percent.js',
+    fn: 'percent',
+    title: '퍼센트 계산기 (A의 B%·몇 퍼센트·증감률)',
+    h1: '퍼센트 계산기',
+    description: 'A의 B%가 얼마인지, A가 B의 몇 퍼센트인지, A에서 B로 몇 퍼센트 늘거나 줄었는지를 한 페이지에서 계산합니다. 계산식과 퍼센트포인트와의 차이도 함께 설명합니다.',
+    category: '날짜·생활',
+    checked: '2026-12-24',
+    inputs: [
+      { id: 'mode', label: '계산 종류', type: 'select', default: 'of', options: [
+        ['of', 'A의 B%는 얼마? (A × B ÷ 100)'],
+        ['ratio', 'A는 B의 몇 %? (A ÷ B × 100)'],
+        ['change', 'A에서 B로 몇 % 증감? ((B − A) ÷ A × 100)'],
+      ] },
+      { id: 'a', label: 'A (전체 값·부분 값·처음 값)', type: 'number', default: 200, step: 'any' },
+      { id: 'b', label: 'B (퍼센트·전체 값·나중 값)', type: 'number', default: 15, step: 'any' },
+    ],
+    outputs: [
+      { key: 'result', label: '결과', format: 'text', main: true },
+      { key: 'sentence', label: '풀어 쓰면', format: 'text' },
+      { key: 'formula', label: '계산식', format: 'text' },
+    ],
+    body: `
+<h2>세 가지 계산식</h2>
+<p>퍼센트(%)는 전체를 100으로 보았을 때의 비율, 곧 100분의 몇인지를 나타내는 단위입니다. 위의 "계산 종류"에서 원하는 계산을 고르세요.</p>
+<ul>
+<li><b>A의 B%는 얼마?</b> = A × B ÷ 100. 예: 200의 15%는 200 × 15 ÷ 100 = 30입니다.</li>
+<li><b>A는 B의 몇 %?</b> = A ÷ B × 100. 예: 50은 200의 50 ÷ 200 × 100 = 25%입니다.</li>
+<li><b>A에서 B로 몇 % 증감?</b> = (B − A) ÷ A × 100. 예: 100에서 125로 늘면 (125 − 100) ÷ 100 × 100 = 25% 증가입니다.</li>
+</ul>
+<h2>생활 속 예시</h2>
+<ul>
+<li>월급 300만 원의 10%를 저축하려면 300만 × 10 ÷ 100 = 30만 원입니다.</li>
+<li>시험 80문제 가운데 68문제를 맞혔다면 68 ÷ 80 × 100 = 85%입니다.</li>
+<li>전기요금이 5만 원에서 4만 원으로 줄었다면 (4만 − 5만) ÷ 5만 × 100 = −20%, 곧 20% 감소입니다.</li>
+</ul>
+<h2>증감률을 계산할 때 주의할 점</h2>
+<ul>
+<li>기준은 <b>처음 값(A)</b>입니다. 100에서 125는 25% 증가지만, 125에서 100은 20% 감소입니다. 올랐다가 같은 비율만큼 내려도 처음 값으로 돌아가지 않습니다.</li>
+<li>2배가 되면 100% 증가, 절반이 되면 50% 감소입니다.</li>
+<li>처음 값이 0이면 증감률을 구할 수 없습니다.</li>
+</ul>
+<h2>퍼센트와 퍼센트포인트(%p)</h2>
+<p>이미 퍼센트로 나타낸 값끼리 비교할 때는 둘을 구분해야 합니다. 금리가 2%에서 3%로 오르면 차이는 <b>1퍼센트포인트(1%p)</b>이고, 증감률로는 (3 − 2) ÷ 2 × 100 = <b>50% 증가</b>입니다. 금리·실업률·득표율 기사에서 %p를 쓰는 이유입니다.</p>
+<p>결과는 소수점 넷째 자리에서 반올림해 보여 줍니다. 세금·이자처럼 금액이 걸린 계산은 참고용으로 보고, 정확한 금액은 해당 기관에서 확인하세요.</p>`,
+    sources: [
+      { label: '표준국어대사전 "퍼센트" (국립국어원)', url: 'https://kdict.korean.go.kr/standard/search/searchView.do?wordNo=497971&searchKeywordTo=3' },
+    ],
+  },
 ];
