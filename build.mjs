@@ -54,11 +54,13 @@ function adSlot(name) {
   return dev ? `<div class="ad-slot dev">광고 자리 (${name})</div>` : '';
 }
 
-function layout({ title, description, canonical, body, jsonld, depth }) {
+function layout({ title, description, canonical, body, jsonld, depth, ads = true }) {
   // depth: 0 = 사이트 최상위, 1 = 계산기 폴더, 'abs' = 어느 경로에서 열릴지 모르는 페이지(404)
+  // ads: false면 광고 코드를 넣지 않는다 (404·소개·개인정보처리방침처럼 계산 내용이 없는 페이지).
   const up = depth === 'abs' ? `${cfg.baseUrl.replace(/\/$/, '')}/` : depth ? '../' : './';
-  const adHead = cfg.ads.provider === 'adsense' && cfg.ads.client
-    ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(cfg.ads.client)}" crossorigin="anonymous"></script>` : '';
+  const adsense = cfg.ads.provider === 'adsense' && cfg.ads.client;
+  const adHead = adsense
+    ? `<meta name="google-adsense-account" content="${esc(cfg.ads.client)}">${ads ? `\n<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(cfg.ads.client)}" crossorigin="anonymous"></script>` : ''}` : '';
   return `<!doctype html>
 <html lang="${cfg.lang}">
 <head>
@@ -144,7 +146,7 @@ function infoPage(ip) {
 <article class="card">${ip.body}
 <p class="updated">시행·수정일: ${esc(ip.updated)}</p>
 </article>`;
-  return layout({ title: `${ip.title} | ${cfg.siteName}`, description: ip.description, canonical: url(`${ip.slug}/`), body, depth: 1 });
+  return layout({ title: `${ip.title} | ${cfg.siteName}`, description: ip.description, canonical: url(`${ip.slug}/`), body, depth: 1, ads: false });
 }
 
 function build() {
@@ -169,7 +171,7 @@ function build() {
   const urls = [[url(''), latest], ...pages.map(p => [url(`${p.slug}/`), p.checked]), ...info.map(ip => [url(`${ip.slug}/`), ip.updated])];
   fs.writeFileSync(path.join(dist, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${esc(u)}</loc><lastmod>${d}</lastmod></url>`).join('\n')}\n</urlset>\n`);
-  fs.writeFileSync(path.join(dist, '404.html'), layout({ title: `페이지를 찾을 수 없습니다 | ${cfg.siteName}`, description: '요청한 계산기 페이지를 찾을 수 없습니다. 첫 화면에서 다른 계산기를 찾아보세요.', canonical: url(''), body: `<h1>페이지를 찾을 수 없습니다</h1><p><a href="${esc(url(''))}">계산기 목록으로 가기</a></p>`, depth: 'abs' }));
+  fs.writeFileSync(path.join(dist, '404.html'), layout({ title: `페이지를 찾을 수 없습니다 | ${cfg.siteName}`, description: '요청한 계산기 페이지를 찾을 수 없습니다. 첫 화면에서 다른 계산기를 찾아보세요.', canonical: url(''), body: `<h1>페이지를 찾을 수 없습니다</h1><p><a href="${esc(url(''))}">계산기 목록으로 가기</a></p>`, depth: 'abs', ads: false }));
   fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${url('sitemap.xml')}\n`);
   fs.writeFileSync(path.join(dist, '.nojekyll'), '');
   console.log(`dist/ 에 ${pages.length}개 계산기 페이지를 만들었습니다.`);

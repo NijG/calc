@@ -47,3 +47,8 @@ test('안내 페이지(소개·개인정보처리방침)가 있고 계산기 주
   }
   assert.match(cfg.contactUrl, /^https:\/\//);
 });
+
+test('광고 설정: 애드센스면 게시자 ID 형식이 맞다', () => {
+  if (cfg.ads.provider === 'adsense') assert.match(cfg.ads.client, /^ca-pub-\d{16}$/);
+  else assert.equal(cfg.ads.provider, '');
+});

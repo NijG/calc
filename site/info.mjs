@@ -38,7 +38,7 @@ export function infoPages(cfg) {
 <h2>2. 호스팅 서비스의 접속 기록</h2>
 <p>이 사이트는 GitHub Pages로 제공됩니다. GitHub은 보안을 위해 방문자의 IP 주소 등 접속 기록을 남길 수 있으며, 이 기록은 <a href="https://docs.github.com/ko/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener" target="_blank">GitHub 개인정보처리방침</a>에 따라 처리됩니다. 사이트 운영자는 이 기록을 받거나 열람하지 않습니다.</p>
 <h2>3. 쿠키와 광고</h2>
-<p>이 사이트는 자체 쿠키나 방문 분석 도구를 쓰지 않습니다. 다만 Google 애드센스 등 제3자 광고를 게재할 수 있으며, 광고가 게재되는 동안에는 다음 내용이 적용됩니다.</p>
+<p>이 사이트는 자체 쿠키나 방문 분석 도구를 쓰지 않습니다. 다만 계산기 페이지에 Google 애드센스 광고 코드를 사용하므로 다음 내용이 적용됩니다.</p>
 <ul>
 <li>Google을 포함한 제3자 광고 사업자는 쿠키를 사용해, 이용자가 이 사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 게재할 수 있습니다.</li>
 <li>Google은 광고 쿠키를 사용하므로, Google과 그 파트너는 이 사이트와 다른 사이트의 방문 기록에 기반한 광고를 이용자에게 보여 줄 수 있습니다.</li>

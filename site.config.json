@@ -8,8 +8,8 @@
     "naver": ""
   },
   "ads": {
-    "provider": "",
-    "client": "",
+    "provider": "adsense",
+    "client": "ca-pub-9348526123349639",
     "slots": { "top": "", "bottom": "" }
   }
 }
