@@ -35,4 +35,4 @@
   - Google Search Console: URL 접두어 속성 `https://nijg.github.io/calc/`, 인증 코드는 `site.config.json`의 `verification.google`.
   - 네이버 서치어드바이저: 호스트 단위만 받으므로 `https://nijg.github.io`로 등록했다. 인증 태그는 별도 저장소 NijG/nijg.github.io(`E:\nijg.github.io`)의 `index.html`에 있다. 그 저장소의 `robots.txt`가 호스트 전체에 적용되며 `/calc/sitemap.xml`을 알린다(`/calc/robots.txt`는 크롤러가 읽지 않는다).
 - 사용자가 할 일:
-  - 페이지가 20~30개 쌓이고 방문이 생기면 광고(애드센스·애드핏)를 신청하고 `ads`에 값을 넣는다. github.io는 공개 접미사 목록에 있어서 애드센스에는 `nijg.github.io`를 사이트로 등록하고, `ads.txt`는 NijG/nijg.github.io 저장소 루트에 둔다.
+  - 애드센스: 2026-12-24 계정을 만들고 게시자 ID(`ca-pub-9348526123349639`)를 `site.config.json`의 `ads`에 넣었다. 계산기 페이지와 최상위 페이지에 코드가 있고, `ads.txt`는 NijG/nijg.github.io 저장소 루트에 있다(github.io는 공개 접미사 목록에 있어서 애드센스 사이트는 `nijg.github.io`). 검토 요청은 계산기가 20개쯤 되는 2026-12-31 무렵에 사용자가 한다. 승인되면 자동 광고를 켜고 세금 정보(W-8BEN)를 낸다.
