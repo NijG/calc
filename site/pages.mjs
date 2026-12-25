@@ -88,6 +88,57 @@ export const pages = [
     ],
   },
   {
+    slug: 'hourly-to-monthly',
+    module: 'hourly-monthly.js',
+    fn: 'hourlyMonthly',
+    title: '시급 월급 변환 계산기 (주휴수당 포함 월 209시간 기준)',
+    h1: '시급 월급 변환 계산기',
+    description: '시급을 월급으로, 월급을 시급으로 바꿉니다. 1주 소정근로시간을 넣으면 주휴시간을 포함한 월 환산 기준시간(주 40시간이면 209시간)과 연봉 환산액을 함께 계산합니다.',
+    category: '근로·급여',
+    checked: '2026-12-25',
+    inputs: [
+      { id: 'mode', label: '변환 방향', type: 'select', default: 'toMonthly', options: [
+        ['toMonthly', '시급 → 월급'], ['toHourly', '월급 → 시급'],
+      ] },
+      { id: 'amount', label: '시급 또는 월급 (세전, 원)', type: 'number', default: 10320, step: 10 },
+      { id: 'weeklyHours', label: '1주 소정근로시간 (시간, 최대 40)', type: 'number', default: 40, step: 0.5 },
+    ],
+    outputs: [
+      { key: 'result', label: '변환 결과', format: 'text', main: true },
+      { key: 'hourly', label: '시급', format: 'won' },
+      { key: 'monthly', label: '월급 (주휴수당 포함)', format: 'won' },
+      { key: 'yearly', label: '연봉 환산 (월급 × 12)', format: 'won' },
+      { key: 'monthHours', label: '월 환산 기준시간', format: 'hours' },
+      { key: 'holidayHours', label: '1주 주휴시간', format: 'hours' },
+    ],
+    body: `
+<h2>계산식</h2>
+<p><b>월 환산 기준시간 = (1주 소정근로시간 + 주휴시간) × 365 ÷ 7 ÷ 12</b></p>
+<p><b>월급 = 시급 × 월 환산 기준시간</b>, <b>시급 = 월급 ÷ 월 환산 기준시간</b></p>
+<p>근로기준법 시행령 제6조는 월급을 시간급으로 바꿀 때 1주의 기준시간에 1년 동안의 평균 주 수(365 ÷ 7 ≈ 52.14주)를 곱하고 12로 나눈 시간을 쓰도록 정합니다. 1주 기준시간에는 소정근로시간과 유급 주휴시간이 함께 들어갑니다.</p>
+<h2>주 40시간이면 왜 209시간인가요?</h2>
+<p>주 40시간 일하면 주휴시간 8시간이 더해져 1주 48시간입니다. 48 × 365 ÷ 7 ÷ 12 = 208.57시간이고, 고용노동부는 이를 209시간으로 보고 최저임금 월 환산액을 발표합니다. 이 계산기도 기준시간을 1시간 단위로 반올림합니다.</p>
+<h2>예시</h2>
+<ul>
+<li>2026년 최저임금 시급 10,320원으로 주 40시간 일하면 10,320 × 209 = <b>2,156,880원</b>입니다.</li>
+<li>시급 10,000원으로 주 20시간 일하면 주휴시간이 4시간이라 1주 24시간, 월 104시간이고 월급은 1,040,000원입니다.</li>
+<li>월급 250만 원을 주 40시간 기준으로 바꾸면 2,500,000 ÷ 209 ≈ 11,962원입니다.</li>
+</ul>
+<h2>주의할 점</h2>
+<ul>
+<li>1주 소정근로시간이 15시간 미만이면 주휴시간이 없으므로 근로시간만으로 계산합니다.</li>
+<li>연장·야간·휴일근로 수당과 상여금, 식대 같은 수당은 넣지 않았습니다. 결과는 세금과 4대보험을 빼기 전 금액입니다.</li>
+<li>토요일을 유급휴일로 정한 회사는 기준시간이 209시간보다 깁니다. 근로계약서나 취업규칙의 기준시간을 확인하세요.</li>
+<li>최저임금은 해마다 바뀝니다. 월급을 시급으로 바꾼 값이 그해 최저임금보다 낮은지는 최저임금위원회에 고시된 금액과 비교하세요.</li>
+<li>결과는 참고용입니다. 정확한 금액은 회사나 고용노동부에서 확인하세요.</li>
+</ul>`,
+    sources: [
+      { label: '근로기준법 시행령 제6조 (통상임금)', url: 'https://www.law.go.kr/법령/근로기준법시행령/제6조' },
+      { label: '근로기준법 제55조 (휴일)', url: 'https://www.law.go.kr/법령/근로기준법/제55조' },
+      { label: '최저임금위원회 연도별 최저임금 결정 현황', url: 'https://www.minimumwage.go.kr/minWage/policy/decisionMain.do' },
+    ],
+  },
+  {
     slug: 'loan-interest',
     module: 'loan.js',
     fn: 'loan',
