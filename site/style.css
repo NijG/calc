@@ -26,8 +26,19 @@ article h2 { font-size: 1.15rem; margin-top: 1.6em; }
 .sources { font-size: .9rem; color: var(--muted); }
 .updated { font-size: .85rem; color: var(--muted); }
 ul.calc-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-ul.calc-list a { display: block; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-decoration: none; color: var(--fg); }
+ul.calc-list a { display: block; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-decoration: none; color: var(--fg); transition: background-color .15s, border-color .15s, box-shadow .15s, transform .15s; }
+ul.calc-list b { transition: color .15s; }
 ul.calc-list small { display: block; color: var(--muted); margin-top: 4px; }
+@media (hover: hover) {
+  ul.calc-list a:hover { background: #eef4ff; border-color: var(--accent); box-shadow: 0 4px 14px rgba(47, 111, 237, .15); transform: translateY(-2px); }
+  ul.calc-list a:hover b { color: var(--accent); }
+}
+ul.calc-list a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; background: #eef4ff; border-color: var(--accent); }
+ul.calc-list a:active { background: #e2ecff; }
+@media (prefers-reduced-motion: reduce) {
+  ul.calc-list a, ul.calc-list b { transition: none; }
+  ul.calc-list a:hover { transform: none; }
+}
 footer.site { border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; padding: 20px 0; }
 nav.related h2 { font-size: 1.15rem; margin: 8px 0 0; }
 .footer-links { margin-bottom: 6px; }
