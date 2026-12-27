@@ -93,7 +93,7 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script
 ${adHead}
 </head>
 <body>
-${home ? '' : `<header class="in top"><a class="brand" href="${up}">${esc(cfg.siteName)}</a><span class="solar"></span></header>\n`}<main${home ? ' class="home"' : ''}>
+${home ? '' : `<header class="in top"><a class="brand" href="${up}">${esc(cfg.siteName)}</a></header>\n`}<main${home ? ' class="home"' : ''}>
 ${body}
 </main>
 <footer class="site"><div class="in">
@@ -145,7 +145,7 @@ ${adSlot('top')}
 </aside></div>
 ${cfg.ads.provider || dev ? `<div class="in">${adSlot('bottom')}</div>` : ''}
 </article>
-<nav class="in more"><h2>함께 쓰는 계산기</h2>${keys(related(p, pages), '../')}</nav>
+<div class="in more"><nav class="group"><h2>함께 쓰는 계산기</h2>${keys(related(p, pages), '../')}</nav></div>
 <script type="application/json" id="calc-config">${JSON.stringify(config).replace(/</g, '\\u003c')}</script>
 <script type="module" src="../app.js"></script>`;
   const jsonld = {
@@ -157,14 +157,14 @@ ${cfg.ads.provider || dev ? `<div class="in">${adSlot('bottom')}</div>` : ''}
 }
 
 function indexPage(list, free) {
-  // 단추가 많은 분류부터 놓는다. 한두 개뿐인 분류(few)는 넓은 화면에서 옆 분류와 한 줄을 나눠 쓴다.
+  // 분류마다 상자 하나를 쓰고, 계산기가 많은 분류부터 놓는다.
   const inCat = c => list.filter(p => p.category === c);
   const cats = [...new Set(list.map(p => p.category))].sort((a, b) => inCat(b).length - inCat(a).length);
   const now = new Date(Date.now() + 9 * 3600e3).toISOString();
   const games = liveGames(free, Date.now());
   const body = `
 <div class="face"><div class="in">
-<div class="top"><h1 class="brand">${esc(cfg.siteName)}</h1><span class="solar"></span></div>
+<div class="top"><h1 class="brand">${esc(cfg.siteName)}</h1></div>
 <div class="head">
 <div class="lcd today"><div id="today">${lcd(now.slice(5, 10).replace('-', '.'))}</div><p class="now"><span id="today-day">오늘</span><br><span id="today-week"></span><br><span id="today-left"></span></p></div>
 <form class="find" role="search"><label for="find">무엇을 계산할까요?</label><input id="find" type="search" autocomplete="off" placeholder="연차, 월세, 이자"></form>
@@ -172,8 +172,8 @@ function indexPage(list, free) {
 </div></div>
 <div class="in">
 <div class="groups">
-${cats.map((c, i) => `<section class="group${inCat(c).length < 3 ? ' few' : ''}${i % 2 ? ' yellow' : ''}"><h2>${esc(c)}</h2>${keys(inCat(c), './')}</section>`).join('\n')}
-<section class="group few"><h2>오늘의 정보</h2><ul class="keys"><li data-find="무료 게임 에픽 스팀 GOG"><a class="key hot" href="./${FREE_GAMES.slug}/"><b>무료 게임</b><small>${games.length ? `지금 0원으로 받는 게임 ${games.length}개` : '0원으로 받는 게임 목록'}</small></a></li></ul></section>
+${cats.map(c => `<section class="group"><h2>${esc(c)}</h2>${keys(inCat(c), './')}</section>`).join('\n')}
+<section class="group games"><h2>무료 게임</h2><ul class="keys"><li data-find="무료 게임 에픽 스팀 GOG"><a class="key" href="./${FREE_GAMES.slug}/"><b>지금 0원인 게임</b><small>${games.length ? `${games.length}개` : '목록 보기'}</small></a></li></ul></section>
 <p id="none" hidden>그런 계산기는 아직 없습니다. 다른 말로 찾아 보세요.</p>
 </div>
 <p class="promise">계산식마다 공식 근거를 적어 두었습니다. 입력한 값은 이 브라우저 밖으로 나가지 않습니다.</p>
