@@ -10,6 +10,11 @@ const week = weekNumber({ date: ymd.join('-'), system: 'iso' });
 set('today-day', week.weekday);
 set('today-week', week.label);
 set('today-left', week.daysLeft ? `올해 ${week.daysLeft}일 남음` : '올해 마지막 날');
+// 쓰레드 카드용 화면 캡처(#capture)는 며칠 뒤에 읽힐 수 있어서 날짜를 비우고 0만 켜 둔다.
+if (location.hash === '#capture') {
+  document.getElementById('today').innerHTML = lcd('0');
+  for (const id of ['today-day', 'today-week', 'today-left']) set(id, '');
+}
 
 const find = document.getElementById('find');
 const squash = (s) => s.toLowerCase().replace(/[\s·]/g, '');
