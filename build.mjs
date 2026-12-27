@@ -1,10 +1,11 @@
-// 정적 사이트 빌드: site/pages.mjs + lib/*.js → dist/
+// 정적 사이트 빌드: site/pages.mjs + lib/*.js + free-games.json(있으면) → dist/
 // 사용: node build.mjs [--dev]   (--dev면 광고 자리를 점선 상자로 보여 준다)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pages } from './site/pages.mjs';
 import { infoPages } from './site/info.mjs';
+import { FREE_GAMES, freeGamesBody, liveGames } from './site/free-games-page.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(root, 'dist');
@@ -54,7 +55,7 @@ function adSlot(name) {
   return dev ? `<div class="ad-slot dev">광고 자리 (${name})</div>` : '';
 }
 
-function layout({ title, description, canonical, body, jsonld, depth, ads = true }) {
+function layout({ title, description, canonical, body, jsonld, depth, ads = true, note = '계산 결과는 참고용이며 법적 효력이 없습니다. 중요한 결정 전에는 관련 기관에서 다시 확인하세요.' }) {
   // depth: 0 = 사이트 최상위, 1 = 계산기 폴더, 'abs' = 어느 경로에서 열릴지 모르는 페이지(404)
   // ads: false면 광고 코드를 넣지 않는다 (404·소개·개인정보처리방침처럼 계산 내용이 없는 페이지).
   const up = depth === 'abs' ? `${cfg.baseUrl.replace(/\/$/, '')}/` : depth ? '../' : './';
@@ -85,8 +86,8 @@ ${adHead}
 ${body}
 </main>
 <footer class="site"><div class="inner">
-<nav class="footer-links"><a href="${up}">전체 계산기</a> · <a href="${up}about/">사이트 소개</a> · <a href="${up}privacy/">개인정보처리방침</a> · <a href="${esc(cfg.contactUrl)}" rel="noopener" target="_blank">문의</a></nav>
-<p>계산 결과는 참고용이며 법적 효력이 없습니다. 중요한 결정 전에는 관련 기관에서 다시 확인하세요.</p>
+<nav class="footer-links"><a href="${up}">전체 계산기</a> · <a href="${up}${FREE_GAMES.slug}/">무료 게임</a> · <a href="${up}about/">사이트 소개</a> · <a href="${up}privacy/">개인정보처리방침</a> · <a href="${esc(cfg.contactUrl)}" rel="noopener" target="_blank">문의</a></nav>
+<p>${esc(note)}</p>
 </div></footer>
 </body>
 </html>
@@ -136,7 +137,8 @@ function indexPage(list) {
   const body = `
 <h1>${esc(cfg.siteName)}</h1>
 <p class="lead">자주 찾는 생활 계산 ${list.length}가지를 바로 해 볼 수 있습니다. 모든 계산식에 법령·공식 근거를 함께 적었고, 입력한 값은 이 브라우저 밖으로 보내지 않습니다.</p>
-${cats.map(c => `<h2>${esc(c)}</h2>${calcList(list.filter(p => p.category === c), './')}`).join('\n')}`;
+${cats.map(c => `<h2>${esc(c)}</h2>${calcList(list.filter(p => p.category === c), './')}`).join('\n')}
+<h2>오늘의 정보</h2>${calcList([FREE_GAMES], './')}`;
   return layout({ title: `${cfg.siteName}: 퇴직금·주휴수당·대출 이자 계산`, description: `퇴직금, 주휴수당, 대출 이자, 연차 등 생활 계산 ${list.length}가지를 한곳에서. 계산식과 법령 근거를 함께 설명하는 무료 생활 계산기 모음입니다.`, canonical: url(''), body, depth: 0 });
 }
 
@@ -147,6 +149,19 @@ function infoPage(ip) {
 <p class="updated">시행·수정일: ${esc(ip.updated)}</p>
 </article>`;
   return layout({ title: `${ip.title} | ${cfg.siteName}`, description: ip.description, canonical: url(`${ip.slug}/`), body, depth: 1, ads: false });
+}
+
+// free-games.json은 배포할 때마다 새로 모은다(.github/workflows/pages.yml). 없으면 빈 목록으로 만든다.
+function readFreeGames() {
+  try { return JSON.parse(fs.readFileSync(path.join(root, 'free-games.json'), 'utf8')); } catch { return { updated: null, games: [] }; }
+}
+
+function freeGamesPage(data, now) {
+  return layout({
+    title: `${FREE_GAMES.title} | ${cfg.siteName}`, description: FREE_GAMES.description, canonical: url(`${FREE_GAMES.slug}/`),
+    body: freeGamesBody(data, now), depth: 1, ads: liveGames(data, now).length > 0,
+    note: '배포 내용은 상점 사정에 따라 바뀔 수 있습니다. 받기 전에 상점 페이지에서 금액이 0원인지 확인하세요.',
+  });
 }
 
 function build() {
@@ -167,14 +182,20 @@ function build() {
     fs.mkdirSync(path.join(dist, ip.slug), { recursive: true });
     fs.writeFileSync(path.join(dist, ip.slug, 'index.html'), infoPage(ip));
   }
+  const free = readFreeGames();
+  fs.mkdirSync(path.join(dist, FREE_GAMES.slug), { recursive: true });
+  fs.writeFileSync(path.join(dist, FREE_GAMES.slug, 'index.html'), freeGamesPage(free, Date.now()));
+  fs.writeFileSync(path.join(dist, FREE_GAMES.slug, 'data.json'), `${JSON.stringify(free)}\n`);
+  fs.copyFileSync(path.join(root, 'client', 'free-games.js'), path.join(dist, 'free-games.js'));
   const latest = pages.map(p => p.checked).sort().at(-1);
-  const urls = [[url(''), latest], ...pages.map(p => [url(`${p.slug}/`), p.checked]), ...info.map(ip => [url(`${ip.slug}/`), ip.updated])];
+  const urls = [[url(''), latest], ...pages.map(p => [url(`${p.slug}/`), p.checked]),
+    ...(free.updated ? [[url(`${FREE_GAMES.slug}/`), new Date(free.updated + 9 * 3600e3).toISOString().slice(0, 10)]] : []), ...info.map(ip => [url(`${ip.slug}/`), ip.updated])];
   fs.writeFileSync(path.join(dist, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${esc(u)}</loc><lastmod>${d}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   fs.writeFileSync(path.join(dist, '404.html'), layout({ title: `페이지를 찾을 수 없습니다 | ${cfg.siteName}`, description: '요청한 계산기 페이지를 찾을 수 없습니다. 첫 화면에서 다른 계산기를 찾아보세요.', canonical: url(''), body: `<h1>페이지를 찾을 수 없습니다</h1><p><a href="${esc(url(''))}">계산기 목록으로 가기</a></p>`, depth: 'abs', ads: false }));
   fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${url('sitemap.xml')}\n`);
   fs.writeFileSync(path.join(dist, '.nojekyll'), '');
-  console.log(`dist/ 에 ${pages.length}개 계산기 페이지를 만들었습니다.`);
+  console.log(`dist/ 에 ${pages.length}개 계산기 페이지와 무료 게임 ${liveGames(free, Date.now()).length}개를 만들었습니다.`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) build();

@@ -44,3 +44,18 @@ nav.related h2 { font-size: 1.15rem; margin: 8px 0 0; }
 .footer-links { margin-bottom: 6px; }
 .footer-links a { color: var(--muted); }
 tr.current td { background: #eef4ff; font-weight: 600; }
+ul.game-list { list-style: none; padding: 0; display: grid; gap: 12px; }
+ul.game-list li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+ul.game-list li[hidden], section[hidden] { display: none; }
+.game-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.game-head b { font-size: 1.1rem; }
+.tag { font-size: .8rem; padding: 1px 8px; border-radius: 999px; background: #eef4ff; color: #1f4fb8; }
+.tag.warn { background: #fdeeee; color: #a4322a; }
+ul.game-list p { margin: 6px 0 0; }
+.game-price s { color: var(--muted); }
+.game-price b { color: var(--accent); }
+.game-deadline { margin-left: 6px; font-weight: 600; }
+.game-info { color: var(--muted); font-size: .9rem; }
+a.button { display: inline-block; margin-top: 10px; padding: 8px 14px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }
+a.button:hover { background: #1f5bd0; }
+a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
