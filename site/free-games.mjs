@@ -1,10 +1,12 @@
 // 지금 무료로 받을 수 있는 게임을 모은다. 사이트 빌드(GitHub Actions)와 E:\THREAD의 브리프가 함께 쓴다.
 // 사용: node site/free-games.mjs [저장할 파일]   (기본 free-games.json, git 제외)
 //
-// 출처
-// - 에픽게임즈 스토어 무료 게임 자료: 시작·마감 시각이 정확하다.
-// - GamerPower API(https://www.gamerpower.com/api-read): 무료, 출처 링크 표시가 조건이다. 마감은 날짜만 있고 시간대가 없다.
-// - 스팀 상점: 100% 할인 목록과 한국 정가, 한국어 지원, 이용자 평가.
+// 배포하는 상점을 직접 읽고, 그 상점의 페이지로 바로 연결한다. 배포를 모아 놓은 다른 사이트는 거치지 않는다.
+// - 에픽게임즈: 무료 게임 자료(PC)와 안드로이드 스토어 첫 화면 자료. 시작·마감 시각이 정확하다.
+// - 스팀: 100% 할인 검색 결과와 상점 페이지. 한국 정가, 한국어 지원, 이용자 평가도 여기서 읽는다.
+// - GOG: 첫 화면의 배포 칸. 마감 시각과 지원 언어가 있다.
+// - itch.io: 할인 목록에서 개발자가 100% 할인으로 나눠 주는 게임. 게임 페이지에서 0원과 마감 시각을 다시 확인한다.
+// 상점에서 직접 확인할 수 없는 배포는 싣지 않는다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,21 +15,34 @@ export const PAGE_URL = 'https://nijg.github.io/calc/free-games/';
 const DAY = 86400e3;
 const KST = 9 * 3600e3;
 const UA = { 'user-agent': 'Mozilla/5.0 (compatible; free-games-page/1.0)' };
-const STORES = { epic: '에픽게임즈', steam: '스팀', gog: 'GOG', itch: 'itch.io', indiegala: '인디갈라', stove: '스토브', other: '기타' };
-export const storeName = (s) => STORES[s] || STORES.other;
+const STORES = { epic: '에픽게임즈', steam: '스팀', gog: 'GOG', itch: 'itch.io' };
+export const storeName = (s) => STORES[s] || s;
 
 // 성인물·도박·코인 관련 배포는 싣지 않는다.
 const BLOCKED = /hentai|nsfw|\bsex|erotic|porn|adult only|nude|casino|gambl|slot machine|betting|crypto|nft|blockchain/i;
 
 export const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const unescape = (s) => String(s || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+const won = (s) => Number(String(s || '').replace(/[^\d]/g, '')) || null;
+const dollars = (s) => (/^\s*\$/.test(s || '') ? Number(String(s).replace(/[^\d.]/g, '')) || null : null);
 const kstDate = (ms) => new Date(ms + KST).toISOString().slice(0, 10);
 const kstMidnight = (ymd) => Date.parse(`${ymd}T00:00:00Z`) - KST;
 
-async function get(fetchImpl, url, as = 'json') {
-  const r = await fetchImpl(url, { headers: UA, signal: AbortSignal.timeout(20_000) });
+// 한 번에 4개씩만 요청한다.
+async function eachOf(list, run) {
+  const queue = list.map((x, i) => [x, i]);
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let next; (next = queue.shift());) await run(...next); }));
+}
+
+async function get(fetchImpl, url, as = 'json', headers = {}) {
+  const r = await fetchImpl(url, { headers: { ...UA, ...headers }, signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`${new URL(url).host} ${r.status}`);
   return as === 'json' ? JSON.parse(await r.text()) : r.text();
 }
+
+// 상점의 영어 분류를 우리말로 바꾼다. 여기에 없는 분류는 쓰지 않는다.
+const GENRE = { Action: '액션', Adventure: '어드벤처', 'Card Game': '카드', Fighting: '격투', Horror: '공포', 'Interactive Fiction': '글 읽는 게임', Platformer: '플랫포머', Puzzle: '퍼즐', Racing: '레이싱', Rhythm: '리듬', 'Role Playing': 'RPG', Shooter: '슈팅', Simulation: '시뮬레이션', Sports: '스포츠', Strategy: '전략', Survival: '생존', 'Visual Novel': '비주얼 노벨' };
+const genresOf = (tags) => [...new Set(tags.map((t) => GENRE[t]).filter(Boolean))].slice(0, 3);
 
 // ---- 에픽
 
@@ -54,38 +69,114 @@ export function parseEpic(json, now) {
   return out;
 }
 
-// ---- GamerPower
-
-const GP_STORE = [[/epic/i, 'epic'], [/steam/i, 'steam'], [/gog/i, 'gog'], [/itch/i, 'itch'], [/indiegala/i, 'indiegala'], [/stove/i, 'stove']];
-
-export function parseGamerPower(list, now) {
+// 안드로이드용 에픽게임즈 스토어. 지금 받을 수 있으면 purchase에 Claim이 들어 있고, 예고는 시작 시각이 미래다.
+export function parseEpicMobile(json, now) {
+  if (!Array.isArray(json?.data)) throw new Error('에픽 모바일 자료 형식이 바뀌었습니다');
   const out = [];
-  const today = kstDate(now);
-  for (const g of Array.isArray(list) ? list : []) {
-    if (g.type !== 'Game' || g.status !== 'Active' || /^VR$/i.test(g.platforms)) continue;
-    if (BLOCKED.test(`${g.title} ${g.description}`)) continue;
-    const ends = /^\d{4}-\d{2}-\d{2}/.test(g.end_date) ? g.end_date.slice(0, 10) : null;
-    if (ends && ends < today) continue;
-    // 마감이 적히지 않은 오래된 배포는 이미 끝났거나 수량이 떨어진 경우가 많다.
-    if (!ends && now - Date.parse(`${g.published_date.slice(0, 10)}T00:00:00Z`) > 60 * DAY) continue;
-    const label = g.title.match(/\(([^)]*)\)\s*(?:Steam\s+)?(?:Key\s+)?Giveaway\s*$/i)?.[1] || '';
-    const store = GP_STORE.find(([re]) => re.test(label))?.[1] || GP_STORE.find(([re]) => re.test(g.platforms))?.[1] || 'other';
-    const usd = Number(String(g.worth).replace(/[^\d.]/g, '')) || null;
+  for (const { offerId, content: c } of json.data.filter((m) => m.type === 'freeGame').flatMap((m) => m.offers || [])) {
+    const p = (c?.purchase || []).find((x) => x.purchaseType === 'Claim' && x.price?.decimalPrice === 0 && Date.parse(x.purchaseStateEffectiveDate) <= now + 10 * 60e3);
+    const ends = Date.parse(p?.discount?.discountEndDate);
+    if (!(ends > now) || !slugOk(c.mapping?.slug) || BLOCKED.test(c.title)) continue;
     out.push({
-      id: `gp:${g.id}`,
-      title: g.title.replace(/\s*(\([^)]*\))?\s*(Steam\s+)?(Key\s+)?Giveaway\s*$/i, '').trim(),
-      store, via: 'gamerpower', mobile: /android|ios/i.test(g.platforms) && !/\bPC\b/.test(g.platforms),
-      url: g.gamerpower_url,
-      startsAt: Date.parse(`${g.published_date.slice(0, 10)}T00:00:00Z`), endsAt: null, endsDate: ends,
-      krw: null, usd, about: g.description || '',
+      id: `epicMobile:${offerId}:${new Date(ends).toISOString().slice(0, 10)}`,
+      title: c.title, store: 'epic', via: 'epicMobile', mobile: true, url: `https://store.epicgames.com/ko/p/${c.mapping.slug}`,
+      startsAt: now, endsAt: ends, endsDate: null, krw: won(p.discount.originalPriceDisplay), usd: null, about: '',
     });
   }
   return out;
 }
 
-// ---- 스팀
+// ---- GOG
 
-const unescape = (s) => String(s || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
+const GOG_PAGE = 'https://sections.gog.com/v1/pages/2f'; // 2f = "/" (첫 화면)
+const GOG_QUERY = 'locale=en-US&countryCode=KR&currencyCode=USD';
+
+export function parseGogGiveaway(section, now) {
+  const { endDate, product: p } = section?.properties || {};
+  const ends = Date.parse(endDate);
+  if (!p?.title || !(ends > now) || BLOCKED.test(p.title)) return null;
+  return {
+    id: `gog:${p.id}:${new Date(ends).toISOString().slice(0, 10)}`, gogId: p.id,
+    // 받는 단추는 GOG 첫 화면의 배포 칸에만 있다. 게임 페이지에서는 유료 구매 단추가 나온다.
+    title: p.title, store: 'gog', via: 'gog', url: 'https://www.gog.com/en/#giveaway',
+    startsAt: now, endsAt: ends, endsDate: null, krw: null, usd: Number(p.price?.baseMoney?.amount) || null, about: '',
+    genres: genresOf((p.tags || []).map((t) => t.name)), modes: (p.features || []).some((f) => f.slug === 'single') ? ['1인용'] : [],
+    rating: p.reviewsCount ? { value: p.reviewsRating / 10, count: p.reviewsCount } : null, // GOG 평점은 50점 만점으로 온다.
+  };
+}
+
+async function gogFree(fetchImpl, now) {
+  const page = await get(fetchImpl, `${GOG_PAGE}?${GOG_QUERY}`);
+  if (!Array.isArray(page.sections)) throw new Error('GOG 첫 화면 자료 형식이 바뀌었습니다');
+  const out = [];
+  for (const s of page.sections.filter((x) => x.sectionType === 'GIVEAWAY_SECTION')) {
+    const g = parseGogGiveaway(await get(fetchImpl, `${GOG_PAGE}/sections/${s.sectionId}?${GOG_QUERY}`), now);
+    if (!g) continue;
+    const { gogId, ...game } = g;
+    const d = await get(fetchImpl, `https://api.gog.com/v2/games/${gogId}?locale=en-US`).catch(() => null);
+    const langs = (d?._embedded?.localizations || []).filter((l) => l._embedded?.localizationScope?.type === 'text').map((l) => l._embedded.language?.code);
+    out.push({ ...game, korean: langs.length ? langs.includes('ko') : null, about: unescape(String(d?.description || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 600) });
+  }
+  return out;
+}
+
+// ---- itch.io
+
+const ITCH = { pages: 12, check: 40, show: 10, perMaker: 2, minUsd: 2, minRating: 4.2, minVotes: 20, maxDays: 45 };
+const ITCH_OS = { Windows: '윈도우', macOS: '맥', Linux: '리눅스', Android: '안드로이드', HTML5: '웹 브라우저' };
+
+// 할인 목록(RSS)에서 전액 할인만 고른다. 몇 년씩 계속되는 할인은 원래 무료인 게임으로 보고 뺀다.
+export function parseItchSales(xml, now) {
+  return String(xml).split('<item>').slice(1).map((x) => {
+    const tag = (t) => unescape(x.match(new RegExp(`<${t}>([^<]*)</${t}>`))?.[1]).trim();
+    return { title: tag('plainTitle'), url: tag('link'), off: Number(tag('discountpercent')), usd: dollars(tag('fullPrice')), endsAt: Date.parse(tag('saleends')) };
+  }).filter((g) => g.off === 100 && g.usd >= ITCH.minUsd && g.endsAt > now && g.endsAt < now + ITCH.maxDays * DAY
+    && /^https:\/\/[\w-]+\.itch\.io\/[\w-]+$/.test(g.url) && !BLOCKED.test(g.title) && !/soundtrack|\bost\b|\bdemo\b|prologue|alpha|asset|artbook/i.test(g.title));
+}
+
+// 게임 페이지에서 지금 0원인지, 계정에 남는 배포인지("Download or claim"), 평점은 어떤지 확인한다.
+export function parseItchPage(html, g, now) {
+  let p = null;
+  for (const [, j] of String(html).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    try { const o = JSON.parse(j); if (o['@type'] === 'Product') p = o; } catch { /* 다음 자료를 본다 */ }
+  }
+  const row = (name) => [...(html.match(new RegExp(`<tr><td>${name}</td>[\\s\\S]*?</tr>`))?.[0] || '').matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map((m) => unescape(m[1]));
+  const ends = Date.parse(p?.offers?.priceValidUntil);
+  const rating = { value: Number(p?.aggregateRating?.ratingValue), count: Number(p?.aggregateRating?.ratingCount) };
+  const tags = [...row('Genre'), ...row('Tags')];
+  const status = row('Status')[0];
+  if (Number(p?.offers?.price) !== 0 || !(ends > now) || !/Download or claim/.test(html)) return null;
+  if (!(rating.value >= ITCH.minRating && rating.count >= ITCH.minVotes)) return null;
+  if ((status && status !== 'Released') || tags.some((t) => BLOCKED.test(t) || /^(adult|eroge|nsfw|18\+)$/i.test(t))) return null;
+  const langs = row('Languages');
+  return {
+    id: `itch:${new URL(g.url).host.split('.')[0]}${new URL(g.url).pathname}:${new Date(ends).toISOString().slice(0, 10)}`,
+    title: g.title, store: 'itch', via: 'itch', url: g.url, startsAt: now, endsAt: ends, endsDate: null, krw: null, usd: g.usd,
+    korean: langs.length ? langs.includes('Korean') : null, rating,
+    genres: genresOf(tags),
+    os: row('Platforms').map((o) => ITCH_OS[o]).filter(Boolean),
+    about: unescape(p.description || ''),
+  };
+}
+
+async function itchFree(fetchImpl, now, log) {
+  const pages = [], errors = [];
+  await eachOf(Array.from({ length: ITCH.pages }, (_, i) => i + 1), async (n) => {
+    try { pages[n] = parseItchSales(await get(fetchImpl, `https://itch.io/games/on-sale.xml?page=${n}`, 'text'), now); } catch (e) { errors.push(e); }
+  });
+  if (errors.length > ITCH.pages / 2) throw errors[0];
+  // 목록은 인기순이다. 앞쪽부터 정해진 수만큼만 게임 페이지를 연다.
+  const rows = [...new Map(pages.flat().filter(Boolean).map((g) => [g.url, g])).values()].slice(0, ITCH.check);
+  const found = [];
+  await eachOf(rows, async (g) => {
+    try { found.push(parseItchPage(await get(fetchImpl, g.url, 'text'), g, now)); } catch (e) { log(`${g.title}: itch.io 페이지를 읽지 못함 (${e.message})`); }
+  });
+  const maker = (g) => new URL(g.url).host;
+  return found.filter(Boolean).sort((a, b) => b.rating.count - a.rating.count)
+    .filter((g, i, all) => all.slice(0, i).filter((x) => maker(x) === maker(g)).length < ITCH.perMaker).slice(0, ITCH.show);
+}
+
+// ---- 스팀
 
 export function parseSteamRows(html) {
   return String(html || '').split(/<a href="/).slice(1).map((row) => ({
@@ -103,16 +194,30 @@ export function parseSteamRows(html) {
 
 const steamSearch = (q) => `https://store.steampowered.com/search/results/?query&start=0&count=25&infinite=1&cc=kr&l=koreana&category1=998&${q}`;
 
+// 상점 페이지에 적힌 할인 종료일. 날짜만 읽는다.
+export function steamEndDate(html, now) {
+  const text = html.match(/game_purchase_discount_(?:countdown|quantity)[^>]*>([^<]*)/)?.[1] || '';
+  const m = text.match(/(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일/);
+  if (!m) return null;
+  const ymd = (y) => `${y}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  const today = kstDate(now), year = Number(m[1] || today.slice(0, 4));
+  return !m[1] && ymd(year) < today ? ymd(year + 1) : ymd(year);
+}
+
 async function steamFree(fetchImpl, now) {
   const j = await get(fetchImpl, steamSearch('maxprice=free&specials=1'));
-  return parseSteamRows(j.results_html).filter((r) => r.discount === 100).map((r) => ({
-    id: `steam:${r.appid}:${kstDate(now).slice(0, 7)}`, title: r.title, store: 'steam', via: 'steam', steamId: r.appid,
-    url: `https://store.steampowered.com/app/${r.appid}/`, startsAt: now, endsAt: null, endsDate: null, krw: r.original, usd: null, about: '',
+  const rows = parseSteamRows(j.results_html).filter((r) => r.discount === 100);
+  return Promise.all(rows.map(async (r) => {
+    const url = `https://store.steampowered.com/app/${r.appid}/`;
+    const html = await get(fetchImpl, `${url}?cc=kr&l=koreana`, 'text', { cookie: 'birthtime=0; lastagecheckage=1-0-1990; wants_mature_content=1' }).catch(() => '');
+    return { id: `steam:${r.appid}:${kstDate(now).slice(0, 7)}`, title: r.title, store: 'steam', via: 'steam', steamId: r.appid, url, startsAt: now, endsAt: null, endsDate: steamEndDate(html, now), krw: r.original, usd: null, about: '' };
   }));
 }
 
-// 이름이 정확히 같은 스팀 게임이 있으면 한국 정가, 한국어 지원, 장르, 이용자 평가를 붙인다.
+// 이름이 정확히 같은 스팀 게임이 있으면 장르, 이용자 평가와 받는 상점이 알려 주지 않은 정가·한국어 지원을 붙인다.
+// itch.io의 작은 게임은 이름만 같은 다른 게임일 수 있어서 제외한다.
 async function enrich(fetchImpl, g) {
+  if (g.via === 'itch') return g;
   let id = g.steamId;
   if (!id) {
     const s = await get(fetchImpl, `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(g.title)}&l=english&cc=KR`);
@@ -126,8 +231,9 @@ async function enrich(fetchImpl, g) {
   return {
     ...g, steamId: id,
     titleKo: /[가-힣]/.test(d.name) && norm(d.name) !== norm(g.title) ? d.name : null,
-    krw: d.price_overview ? Math.round(d.price_overview.initial / 100) : g.krw,
-    korean: /한국어/.test(d.supported_languages || ''),
+    krw: g.krw ?? (g.usd || !d.price_overview ? null : Math.round(d.price_overview.initial / 100)),
+    // 휴대폰판은 지원 언어가 PC판과 다를 수 있으므로 스팀 자료로 판단하지 않는다.
+    korean: g.korean ?? (g.mobile ? null : /한국어/.test(d.supported_languages || '')),
     genres: (d.genres || []).map((x) => x.description).filter((x) => !/무료|앞서 해보기/.test(x)).slice(0, 3),
     modes: [cats.has(2) && '1인용', (cats.has(9) || cats.has(38) || cats.has(39)) && '협동', (cats.has(1) || cats.has(36) || cats.has(49)) && '여러 명'].filter(Boolean),
     adult: Number(d.required_age) >= 18,
@@ -138,14 +244,12 @@ async function enrich(fetchImpl, g) {
 
 // ---- 모으기
 
-// 같은 게임이 여러 출처에 있으면 마감 시각이 정확한 쪽(먼저 오는 목록)을 남긴다.
+// 같은 게임이 여러 자료에 있으면 먼저 오는 목록의 것을 남긴다.
 export function merge(...lists) {
   const seen = new Map();
   for (const g of lists.flat()) {
     const key = `${norm(g.title)}|${g.store}|${g.mobile ? 'm' : ''}`;
-    const prev = seen.get(key);
-    if (!prev) seen.set(key, g);
-    else seen.set(key, { ...prev, usd: prev.usd ?? g.usd, about: prev.about || g.about, endsDate: prev.endsAt ? null : prev.endsDate ?? g.endsDate });
+    if (!seen.has(key)) seen.set(key, g);
   }
   return [...seen.values()];
 }
@@ -169,9 +273,12 @@ export function deadlineText(g) {
 }
 export const priceText = (g) => (g.krw ? `${g.krw.toLocaleString('ko-KR')}원` : g.usd ? `${g.usd}달러` : null);
 
-// 에픽 공식 배포를 먼저, 그다음은 비싼 순서.
+// 에픽 공식 배포를 먼저, 그다음은 비싼 순서, itch.io의 작은 게임은 마지막에 평점을 준 사람이 많은 순서.
+const ORDER = { epic: 0, epicMobile: 1, itch: 3 };
+const rank = (g) => ORDER[g.via] ?? 2;
+const worth = (g) => g.krw || (g.usd || 0) * 1400;
 export const sortGames = (list) => [...list].sort((a, b) =>
-  (b.via === 'epic') - (a.via === 'epic') || (a.via === 'epic' ? a.endsAt - b.endsAt : (b.krw || (b.usd || 0) * 1400) - (a.krw || (a.usd || 0) * 1400)));
+  rank(a) - rank(b) || (rank(a) === 0 ? a.endsAt - b.endsAt : rank(a) === 3 ? (b.rating?.count || 0) - (a.rating?.count || 0) : worth(b) - worth(a)));
 
 export async function collect({ fetchImpl = fetch, now = Date.now(), log = () => {} } = {}) {
   const sources = {};
@@ -179,20 +286,17 @@ export async function collect({ fetchImpl = fetch, now = Date.now(), log = () =>
     try { const r = await run(); sources[name] = true; return r; }
     catch (e) { sources[name] = false; log(`${name} 읽기 실패: ${e.message}${e.cause?.code ? ` (${e.cause.code})` : ''}`); return []; }
   };
-  const [epic, gp, steam] = await Promise.all([
+  const lists = await Promise.all([
     from('epic', async () => parseEpic(await get(fetchImpl, 'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=ko&country=KR&allowCountries=KR'), now)),
-    from('gamerpower', async () => parseGamerPower(await get(fetchImpl, 'https://www.gamerpower.com/api/giveaways?type=game&sort-by=date'), now)),
+    from('epicMobile', async () => parseEpicMobile(await get(fetchImpl, 'https://egs-platform-service.store.epicgames.com/api/v2/public/discover/home?count=10&country=KR&locale=ko&platform=android&start=0&store=EGS'), now)),
     from('steam', () => steamFree(fetchImpl, now)),
+    from('gog', () => gogFree(fetchImpl, now)),
+    from('itch', () => itchFree(fetchImpl, now, log)),
   ]);
-  const games = merge(epic, steam, gp);
-  // 한 번에 4개씩만 조회한다.
-  const queue = games.map((g, i) => [g, i]);
-  await Promise.all(Array.from({ length: 4 }, async () => {
-    for (let next; (next = queue.shift());) {
-      const [g, i] = next;
-      try { games[i] = await enrich(fetchImpl, g); } catch (e) { log(`${g.title}: 스팀 정보 없음 (${e.message})`); }
-    }
-  }));
+  const games = merge(...lists);
+  await eachOf(games, async (g, i) => {
+    try { games[i] = await enrich(fetchImpl, g); } catch (e) { log(`${g.title}: 스팀 정보 없음 (${e.message})`); }
+  });
   return { updated: now, sources, games: sortGames(games.filter((g) => !BLOCKED.test(`${g.title} ${g.aboutKo || ''}`))) };
 }
 

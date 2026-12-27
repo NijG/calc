@@ -28,9 +28,9 @@ https://nijg.github.io/calc/ 에 배포되는 한국어 생활 계산기 모음�
 
 ## 무료 게임 페이지 (/free-games/)
 
-- 배포할 때마다 `site/free-games.mjs`가 에픽·스팀·GamerPower 자료를 모아 `free-games.json`(git 제외)을 만들고, `site/free-games-page.mjs`가 페이지로 만든다. GitHub Actions가 하루 6번 다시 배포한다. 사람이나 예약 작업이 손댈 일은 없다.
+- 배포할 때마다 `site/free-games.mjs`가 에픽(PC·안드로이드)·스팀·GOG·itch.io를 직접 읽어 `free-games.json`(git 제외)을 만들고, `site/free-games-page.mjs`가 페이지로 만든다. GitHub Actions가 하루 6번 다시 배포한다. 사람이나 예약 작업이 손댈 일은 없다.
 - E:\THREAD의 무료 게임 글(`src/games.js`)이 `site/free-games.mjs`의 `collect`, `safeUntil`, `deadlineText`, `priceText`를 불러 쓴다. 이름이나 반환 형식을 바꾸면 그쪽도 고친다.
-- GamerPower 자료는 출처 링크를 보여 주는 조건으로 쓴다. 페이지의 출처 표시를 지우지 않는다.
+- **배포를 모아 놓은 다른 사이트(GamerPower 등)의 자료나 링크는 쓰지 않는다**(2026-12-27, 계정 주인 결정). 게임을 나눠 주는 공식 상점에서 직접 확인되는 배포만 싣고, 그 상점의 페이지로 바로 연결한다. 연결할 수 있는 주소는 `officialUrl`이 정한다.
 - 계산기 추가 작업(calc-site-daily)은 이 페이지의 파일을 바꾸지 않는다.
 
 ## 하지 말 것

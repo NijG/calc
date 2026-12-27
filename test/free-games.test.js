@@ -1,13 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { carryOver, collect, deadlineText, hideAt, merge, parseEpic, parseGamerPower, parseSteamRows, priceText, safeUntil } from '../site/free-games.mjs';
-import { FREE_GAMES, freeGamesBody, isPick, liveGames } from '../site/free-games-page.mjs';
+import { carryOver, collect, deadlineText, hideAt, merge, parseEpic, parseEpicMobile, parseGogGiveaway, parseItchPage, parseItchSales, parseSteamRows, priceText, safeUntil, sortGames, steamEndDate } from '../site/free-games.mjs';
+import { FREE_GAMES, freeGamesBody, isPick, liveGames, officialUrl } from '../site/free-games-page.mjs';
 
 const NOW = Date.parse('2026-12-27T10:00:00Z'); // 한국 시간 12/27 19:00
 const offer = (startDate, endDate, discountPercentage = 0) => ({ promotionalOffers: [{ startDate, endDate, discountSetting: { discountPercentage } }] });
 const epic = (x) => ({ title: 'GAME', id: 'e1', productSlug: 'game-abc', price: { totalPrice: { originalPrice: 0 } }, promotions: { promotionalOffers: [offer('2026-12-26T16:00:00.000Z', '2026-12-27T16:00:00.000Z')] }, ...x });
 const epicJson = (...elements) => ({ data: { Catalog: { searchStore: { elements } } } });
-const gp = (x) => ({ id: 1, title: 'Memoria (GOG) Giveaway', worth: '$19.99', type: 'Game', status: 'Active', platforms: 'PC, GOG', published_date: '2026-12-25 09:38:18', end_date: '2026-12-28 23:59:00', description: 'Point and click.', gamerpower_url: 'https://www.gamerpower.com/memoria-gog-giveaway', ...x });
+const mobile = (purchase, x) => ({ offerId: 'm1', content: { title: 'Calico', mapping: { slug: 'calico-android-83faf9' }, purchase, ...x } });
+const claim = (from, until) => ({ purchaseType: 'Claim', price: { decimalPrice: 0 }, purchaseStateEffectiveDate: from, discount: { originalPriceDisplay: '₩5,100', discountEndDate: until } });
+const mobileJson = (...offers) => ({ data: [{ type: 'featured', offers: [mobile([claim('2026-12-27T09:00:00Z', '2026-12-31T16:00:00Z')], { title: 'Not a giveaway' })] }, { type: 'freeGame', offers }] });
+const gog = (x) => ({ properties: { endDate: '2026-12-28T16:00:59.000+02:00', product: { id: '1207659803', title: 'Memoria', slug: 'memoria', reviewsRating: 44, reviewsCount: 462, tags: [{ name: 'Adventure' }, { name: 'Classic' }, { name: 'Puzzle' }], features: [{ slug: 'single' }], price: { baseMoney: { amount: '19.99' }, final: '$1.99' }, ...x } } });
+const sale = (x) => { const v = { title: 'Lost &amp; Found', off: 100, full: '$4.99', ends: 'Tue, 05 Jan 2027 18:00:00 GMT', link: 'https://dev-one.itch.io/lost-found', ...x }; return `<item><title>t</title><plainTitle>${v.title}</plainTitle><discountpercent>${v.off}</discountpercent><fullPrice>${v.full}</fullPrice><saleends>${v.ends}</saleends><link>${v.link}</link></item>`; };
+const row = (name, ...v) => `<tr><td>${name}</td><td>${v.map((t) => `<a href="#">${t}</a>`).join(', ')}</td></tr>`;
+const itchPage = ({ price = '0.00', until = '2027-01-05T18:00:00Z', rating = '4.5', count = 24, claimText = 'Download or claim', rows = '' } = {}) =>
+  `<script type="application/ld+json">{"@type":"BreadcrumbList"}</script><script type="application/ld+json">${JSON.stringify({ '@type': 'Product', description: 'A short horror game.', offers: { price, priceValidUntil: until }, aggregateRating: { ratingValue: rating, ratingCount: count } })}</script><a>${claimText}</a><table>${row('Platforms', 'Windows', 'macOS')}${row('Genre', 'Adventure')}${row('Tags', 'Horror', '3D')}${rows}</table>`;
+const [itchRow] = parseItchSales(sale(), NOW);
 
 test('에픽: 지금 0원인 게임만 고르고 예고·할인·이름 없는 게임은 뺀다', () => {
   const r = parseEpic(epicJson(
@@ -28,23 +36,51 @@ test('에픽: 상품 주소를 모르면 무료 게임 공식 페이지로 연�
   assert.equal(g.url, 'https://store.epicgames.com/ko/free-games');
 });
 
-test('GamerPower: 본편만, 끝난 것·성인물·오래된 무기한 배포는 뺀다', () => {
-  const r = parseGamerPower([
-    gp(), gp({ id: 2, type: 'DLC' }), gp({ id: 3, end_date: '2026-12-26 23:59:00' }), gp({ id: 4, title: 'Hentai Puzzle (Steam) Giveaway' }),
-    gp({ id: 5, end_date: 'N/A', published_date: '2026-07-16 00:00:00' }), gp({ id: 6, title: 'Exit Limbo: Opening (IndieGala) Giveaway', end_date: 'N/A' }),
-    gp({ id: 7, title: 'Calico (Mobile) Giveaway', platforms: 'Epic Games Store, Android, iOS' }), gp({ id: 8, platforms: 'VR' }),
-  ], NOW);
-  assert.deepEqual(r.map((g) => [g.title, g.store]), [['Memoria', 'gog'], ['Exit Limbo: Opening', 'indiegala'], ['Calico', 'epic']]);
-  assert.equal(r[2].mobile, true);
-  assert.deepEqual(parseGamerPower({ status: 0 }, NOW), []);
+test('에픽 모바일: 지금 받을 수 있는 게임만 고르고 예고는 뺀다', () => {
+  const now = claim('2026-12-27T09:59:00Z', '2026-12-31T16:00:00Z');
+  const r = parseEpicMobile(mobileJson(mobile([now]), mobile([{ purchaseType: 'Purchase', price: { decimalPrice: 5100 } }, claim('2026-12-31T16:00:00Z', '2027-01-07T16:00:00Z')], { title: 'Next week' }), mobile([claim('2026-12-20T00:00:00Z', '2026-12-27T09:00:00Z')], { title: 'Ended' })), NOW);
+  assert.deepEqual(r.map((g) => [g.title, g.url, g.krw, g.mobile]), [['Calico', 'https://store.epicgames.com/ko/p/calico-android-83faf9', 5100, true]]);
+  assert.equal(deadlineText(r[0]), '1월 1일(금) 새벽 1시');
+  assert.throws(() => parseEpicMobile({ errorCode: 'x' }, NOW));
+});
+
+test('GOG: 첫 화면의 배포 칸에서 마감 시각과 정가를 읽고, 받는 단추가 있는 곳으로 연결한다', () => {
+  const g = parseGogGiveaway(gog(), NOW);
+  assert.equal(deadlineText(g), '12월 28일(월) 밤 11시');
+  assert.equal(priceText(g), '19.99달러'); // 90% 할인가(1.99달러)가 아니라 정가
+  assert.equal(g.url, 'https://www.gog.com/en/#giveaway');
+  assert.deepEqual([g.genres, g.modes, g.rating], [['어드벤처', '퍼즐'], ['1인용'], { value: 4.4, count: 462 }]);
+  assert.equal(parseGogGiveaway(gog(), NOW + 2 * 864e5), null);
+  assert.equal(parseGogGiveaway({ properties: {} }, NOW), null);
+});
+
+test('itch.io 할인 목록: 기간이 정해진 100% 할인만 고른다', () => {
+  assert.equal(itchRow.title, 'Lost & Found');
+  assert.equal(itchRow.usd, 4.99);
+  const skip = [{ off: 50 }, { full: '$1.00' }, { full: '$0.00' }, { full: '4.99€' }, { ends: 'Thu, 28 Jun 2306 11:05:00 GMT' }, { ends: 'Sat, 26 Dec 2026 11:05:00 GMT' }, { title: 'Hentai Puzzle' }, { title: 'Lost Soundtrack' }, { link: 'https://evil.example/x' }];
+  for (const x of skip) assert.equal(parseItchSales(sale(x), NOW).length, 0, JSON.stringify(x));
+  assert.deepEqual(parseItchSales('', NOW), []);
+});
+
+test('itch.io 게임 페이지: 0원, 계정에 남는 배포, 평점을 확인한 것만 싣는다', () => {
+  const g = parseItchPage(itchPage({ rows: row('Status', 'Released') + row('Languages', 'English', 'Korean') }), itchRow, NOW);
+  assert.equal(g.id, 'itch:dev-one/lost-found:2027-01-05');
+  assert.deepEqual([g.korean, g.genres, g.os, g.rating], [true, ['어드벤처', '공포'], ['윈도우', '맥'], { value: 4.5, count: 24 }]);
+  assert.equal(parseItchPage(itchPage(), itchRow, NOW).korean, null); // 언어를 적지 않은 게임은 모른다고 둔다
+  const skip = [{ price: '4.99' }, { until: '2026-12-27T09:00:00Z' }, { rating: '3.9' }, { count: 3 }, { claimText: 'Buy Now' }, { rows: row('Status', 'In development') }];
+  for (const x of skip) assert.equal(parseItchPage(itchPage(x), itchRow, NOW), null, JSON.stringify(x));
+  assert.equal(parseItchPage(itchPage().replace('>Horror<', '>Adult<'), itchRow, NOW), null);
+  assert.equal(parseItchPage('<html>', itchRow, NOW), null);
 });
 
 test('날짜만 아는 마감은 "무렵"으로 쓰고, 그날이 되기 전까지만 확실하다고 본다', () => {
-  const [g] = parseGamerPower([gp()], NOW);
+  const g = { endsAt: null, endsDate: steamEndDate('<p class="game_purchase_discount_countdown">특별 할인! 종료일: 2026년 12월 28일</p>', NOW) };
   assert.equal(deadlineText(g), '12월 28일 무렵');
   assert.equal(safeUntil(g), Date.parse('2026-12-27T15:00:00Z')); // 한국 시간 12/28 00:00
   assert.equal(hideAt(g), Date.parse('2026-12-28T15:00:00Z'));
   assert.equal(deadlineText({}), null);
+  assert.equal(steamEndDate('<p class="game_purchase_discount_quantity ">1월 5일 오전 3:00 전에 받으면 계속 소장할 수 있습니다.</p>', NOW), '2027-01-05');
+  assert.equal(steamEndDate('<html>', NOW), null);
 });
 
 test('마감 시각을 한국식으로 읽는다', () => {
@@ -63,28 +99,43 @@ test('스팀 검색 결과에서 할인율, 정가, 평가를 읽는다', () => 
   assert.deepEqual(parseSteamRows(''), []);
 });
 
-test('같은 게임은 하나로 합치고 정확한 마감 시각을 남긴다', () => {
-  const [e] = parseEpic(epicJson(epic({ title: 'UNBEATABLE' })), NOW);
-  const [g] = parseGamerPower([gp({ title: 'UNBEATABLE (Epic Games) Giveaway', platforms: 'PC, Epic Games Store', worth: '$27.99' })], NOW);
-  const r = merge([e], [g]);
-  assert.equal(r.length, 1);
-  assert.equal(r[0].usd, 27.99);
-  assert.equal(r[0].endsDate, null);
-  assert.equal(deadlineText(r[0]), '12월 28일(월) 새벽 1시');
+test('같은 게임은 먼저 온 것 하나만 남기고, 휴대폰판은 따로 둔다', () => {
+  const r = merge([{ title: 'UNBEATABLE', store: 'epic', id: 1 }], [{ title: 'Unbeatable!', store: 'epic', id: 2 }, { title: 'UNBEATABLE', store: 'epic', mobile: true, id: 3 }]);
+  assert.deepEqual(r.map((g) => g.id), [1, 3]);
 });
 
-test('출처 하나가 막혀도 나머지로 만들고, 막힌 출처는 지난 자료에서 이어받는다', async () => {
-  const fetchImpl = async (u) => {
-    if (u.includes('epicgames')) return new Response('down', { status: 503 });
-    if (u.includes('gamerpower')) return new Response(JSON.stringify([gp()]));
-    if (u.includes('storesearch')) return new Response(JSON.stringify({ items: [] }));
-    return new Response(JSON.stringify({ results_html: '' }));
-  };
-  const fresh = await collect({ fetchImpl, now: NOW });
-  assert.deepEqual(fresh.sources, { epic: false, gamerpower: true, steam: true });
+test('에픽을 먼저, itch.io의 작은 게임을 마지막에 놓는다', () => {
+  const r = sortGames([{ id: 'i1', via: 'itch', usd: 60, rating: { count: 30 } }, { id: 'i2', via: 'itch', usd: 2, rating: { count: 90 } }, { id: 'g', via: 'gog', usd: 19.99 }, { id: 'm', via: 'epicMobile', krw: 5100 }, { id: 's', via: 'steam', krw: 32000 }, { id: 'e', via: 'epic', endsAt: 1 }]);
+  assert.deepEqual(r.map((g) => g.id), ['e', 'm', 's', 'g', 'i2', 'i1']);
+});
+
+const ok = (x) => new Response(typeof x === 'string' ? x : JSON.stringify(x));
+const stores = (u) => {
+  if (u.includes('freeGamesPromotions')) return new Response('down', { status: 503 });
+  if (u.includes('platform=android')) return ok(mobileJson(mobile([claim('2026-12-27T09:00:00Z', '2026-12-31T16:00:00Z')])));
+  if (u.includes('/sections/s1')) return ok(gog());
+  if (u.includes('sections.gog.com')) return ok({ sections: [{ sectionId: 's0', sectionType: 'PRODUCTS_SECTION' }, { sectionId: 's1', sectionType: 'GIVEAWAY_SECTION' }] });
+  if (u.includes('api.gog.com')) return ok({ description: '<b>Point</b> and click.', _embedded: { localizations: [{ _embedded: { language: { code: 'en' }, localizationScope: { type: 'text' } } }, { _embedded: { language: { code: 'ko' }, localizationScope: { type: 'audio' } } }] } });
+  if (u.endsWith('on-sale.xml?page=1')) return ok([1, 2, 3].map((n) => sale({ title: `Small ${n}`, link: `https://dev-one.itch.io/small-${n}` })).join(''));
+  if (u.includes('on-sale.xml')) return ok('');
+  if (u.includes('dev-one.itch.io')) return ok(itchPage());
+  // 이름이 같은 스팀 게임이 있는 경우
+  if (u.includes('storesearch')) return ok({ items: [{ type: 'app', id: 7, name: new URL(u).searchParams.get('term') }] });
+  if (u.includes('appdetails')) return ok({ 7: { data: { type: 'game', name: 'X', supported_languages: '한국어', price_overview: { initial: 1100000 }, genres: [{ description: '어드벤처' }] } } });
+  return ok({ results_html: '' });
+};
+
+test('상점 하나가 막혀도 나머지로 만들고, 막힌 상점만 지난 자료에서 이어받는다', async () => {
+  const fresh = await collect({ fetchImpl: async (u) => stores(u), now: NOW });
+  assert.deepEqual(fresh.sources, { epic: false, epicMobile: true, steam: true, gog: true, itch: true });
+  assert.deepEqual(fresh.games.map((g) => g.title), ['Calico', 'Memoria', 'Small 1', 'Small 2']); // 한 개발자는 2개까지
+  const [calico, memoria, small] = fresh.games;
+  assert.deepEqual([calico.krw, calico.korean], [5100, null]); // 휴대폰판의 언어는 스팀으로 판단하지 않는다
+  assert.deepEqual([memoria.krw, memoria.usd, memoria.korean], [null, 19.99, false]); // 받는 상점의 정가와 언어가 먼저다
+  assert.equal(small.steamId, undefined);
   const old = parseEpic(epicJson(epic(), epic({ id: 'x', title: 'Ended', promotions: { promotionalOffers: [offer('2026-12-26T16:00:00.000Z', '2026-12-27T10:30:00.000Z')] } })), NOW);
-  const data = carryOver(fresh, { games: [...old, { title: 'Gone', store: 'gog', via: 'gamerpower', url: '' }] }, NOW + 3600e3);
-  assert.deepEqual(data.games.map((g) => g.title), ['GAME', 'Memoria']);
+  const data = carryOver(fresh, { games: [...old, { title: 'From a list site', store: 'gog', via: 'gamerpower', url: 'https://www.gamerpower.com/x' }] }, NOW + 3600e3);
+  assert.deepEqual(data.games.map((g) => g.title), ['GAME', 'Calico', 'Memoria', 'Small 1', 'Small 2']);
 });
 
 test('페이지: 끝난 게임과 모르는 주소는 빼고, 글자를 안전하게 넣고, 출처를 밝힌다', () => {
@@ -99,14 +150,23 @@ test('페이지: 끝난 게임과 모르는 주소는 빼고, 글자를 안전�
   assert.match(html, /<s>29,800원<\/s>/);
   assert.match(html, /한국어 없음 · 스팀 평가 93% 긍정\(8,085개\)/);
   assert.match(html, /12월 27일 19:00\(한국 시간\)/);
-  assert.match(html, /href="https:\/\/www\.gamerpower\.com\/"/);
+  assert.match(html, />에픽게임즈에서 받기<\/a>/);
+  for (const [, u] of html.matchAll(/class="button" href="([^"]+)"/g)) assert.ok(officialUrl(u), u);
   assert.match(freeGamesBody({ updated: null, games: [] }, NOW), /지금 보여 드릴 배포가 없습니다/);
   assert.equal(priceText({ usd: 19.99 }), '19.99달러');
   assert.ok(FREE_GAMES.description.length >= 50 && FREE_GAMES.description.length <= 160);
 });
 
-test('평가가 나쁜 게임은 추천 구역에 넣지 않는다', () => {
-  assert.equal(isPick({ via: 'gamerpower', krw: 11000, review: { pct: 40, count: 10 } }), false);
-  assert.equal(isPick({ via: 'gamerpower', krw: 11000 }), true);
-  assert.equal(isPick({ via: 'gamerpower', krw: 5200, usd: 29.99 }), false);
+test('추천 구역: 평가가 나쁜 게임과 가격을 믿기 어려운 itch.io 게임은 넣지 않는다', () => {
+  assert.equal(isPick({ via: 'steam', krw: 11000, review: { pct: 40, count: 10 } }), false);
+  assert.equal(isPick({ via: 'steam', krw: 11000 }), true);
+  assert.equal(isPick({ via: 'steam', krw: 5200, usd: 29.99 }), false);
+  assert.equal(isPick({ via: 'epicMobile', krw: 5100 }), true);
+  assert.equal(isPick({ via: 'gog', usd: 19.99, rating: { value: 2.1, count: 50 } }), false);
+  assert.equal(isPick({ via: 'itch', usd: 60, rating: { value: 5, count: 200 } }), false);
+});
+
+test('공식 상점 주소만 연결한다', () => {
+  for (const u of ['https://store.epicgames.com/ko/p/a', 'https://store.steampowered.com/app/1/', 'https://www.gog.com/en/#giveaway', 'https://dev-one.itch.io/a']) assert.ok(officialUrl(u), u);
+  for (const u of ['https://www.gamerpower.com/x', 'https://itch.io.evil.example/a', 'http://dev.itch.io/a', 'https://a.b.itch.io/x', 'javascript:alert(1)', '']) assert.equal(officialUrl(u), false, u);
 });
