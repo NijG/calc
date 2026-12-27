@@ -7,11 +7,8 @@
     for (const li of document.querySelectorAll('.game-list li')) {
       li.hidden = Number(li.dataset.hide || Infinity) <= now;
       const left = capture ? 0 : Number(li.dataset.ends || 0) - now;
-      let tag = li.querySelector('.left');
-      if (left <= 0 || left > 864e5) { tag?.remove(); continue; }
-      if (!tag) { tag = document.createElement('span'); tag.className = 'tag warn left'; li.querySelector('.game-head').append(tag); }
       const h = Math.floor(left / 36e5), m = Math.floor(left / 6e4) % 60;
-      tag.textContent = h ? `${h}시간 ${m}분 남음` : `${m}분 남음`;
+      li.querySelector('.left').textContent = left <= 0 || left > 864e5 ? '' : h ? ` ${h}시간 ${m}분 남음` : ` ${m}분 남음`;
     }
     for (const s of document.querySelectorAll('main section')) s.hidden = !s.querySelector('li:not([hidden])');
     document.getElementById('no-games').hidden = !!document.querySelector('.game-list li:not([hidden])');

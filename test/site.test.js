@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { pages } from '../site/pages.mjs';
 import { infoPages } from '../site/info.mjs';
 import { validate, related } from '../build.mjs';
+import { lcd, readWon } from '../client/lcd.js';
 
 const cfg = JSON.parse(fs.readFileSync(new URL('../site.config.json', import.meta.url), 'utf8'));
 
@@ -51,4 +52,21 @@ test('안내 페이지(소개·개인정보처리방침)가 있고 계산기 주
 test('광고 설정: 애드센스면 게시자 ID 형식이 맞다', () => {
   if (cfg.ads.provider === 'adsense') assert.match(cfg.ads.client, /^ca-pub-\d{16}$/);
   else assert.equal(cfg.ads.provider, '');
+});
+
+test('액정: 숫자는 세그먼트로, 한글 단위는 글자로 그리고 읽을 수 있는 글자도 남긴다', () => {
+  const count = (t) => (lcd(t).match(/class="off"/g) || []).length;
+  assert.equal(count('14,323,046원'), 8);
+  assert.match(lcd('14,323,046원'), /<span class="sr">14,323,046원<\/span>/);
+  assert.match(lcd('14,323,046원'), /<span>원<\/span>/);
+  assert.equal(count('D-5'), 3);
+  assert.equal(count('D-Day'), 0);
+  assert.equal(count('2026년 52주차'), 6);
+  assert.ok(!lcd('<b>1').includes('<b>'));
+  const width = (t) => Number(lcd(t).match(/--n:([\d.]+)/)[1]);
+  assert.ok(width('14,323,046원') > width('300원'));
+});
+
+test('입력 금액을 만·억 단위로 읽어 준다', () => {
+  assert.deepEqual([9000000, 10320, 100000000, 123450000, 9999, 0, '', 'x'].map(readWon), ['900만 원', '1만 320원', '1억 원', '1억 2,345만 원', '', '', '', '']);
 });

@@ -1,9 +1,13 @@
-// 페이지에 박힌 설정(#calc-config)을 읽어 폼을 계산 함수에 연결한다.
+// 페이지에 박힌 설정(#calc-config)을 읽어 폼을 계산 함수에 연결한다. 대표 결과는 액정에, 나머지는 아래 목록에 쓴다.
+import { lcd, readWon } from './lcd.js';
+
 const cfg = JSON.parse(document.getElementById('calc-config').textContent);
 const mod = await import(`./lib/${cfg.module}`);
 const fn = mod[cfg.fn];
 const form = document.getElementById('calc-form');
 const out = document.getElementById('calc-result');
+const screen = document.getElementById('calc-lcd');
+const main = cfg.outputs.find(o => o.main);
 
 const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 for (const inp of cfg.inputs) {
@@ -42,14 +46,17 @@ function run() {
     const raw = form.elements[inp.id].value;
     args[inp.id] = inp.type === 'number' ? (inp.integer ? parseInt(raw, 10) : Number(raw)) : raw;
   }
+  for (const el of form.querySelectorAll('.read')) el.textContent = readWon(form.elements[el.dataset.for].value);
   try {
     const res = fn(args);
-    out.innerHTML = cfg.outputs.map(o => {
+    screen.innerHTML = `<p>${esc(main.label)}</p>${lcd(fmt[main.format](res[main.key]))}`;
+    out.innerHTML = cfg.outputs.filter(o => o !== main).map(o => {
       if (o.format === 'table') return table(res[o.key], o);
-      return `<div class="row${o.main ? ' main' : ''}"><span>${esc(o.label)}</span><b>${esc(fmt[o.format](res[o.key]))}</b></div>`;
+      return `<div class="row"><span>${esc(o.label)}</span><b>${esc(fmt[o.format](res[o.key]))}</b></div>`;
     }).join('');
   } catch (e) {
-    out.innerHTML = `<div class="error">${esc(e.message)}</div>`;
+    screen.innerHTML = `<p>입력을 확인해 주세요</p><p class="msg">${esc(e.message)}</p>`;
+    out.innerHTML = '';
   }
 }
 

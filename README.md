@@ -15,7 +15,8 @@
 - `lib/<name>.js` 계산 함수. 브라우저와 테스트가 같은 파일을 쓴다.
 - `site/pages.mjs` 페이지 정의(제목, 설명, 입력, 출력, 본문, 근거).
 - `site/info.mjs` 안내 페이지(`/about/` 사이트 소개, `/privacy/` 개인정보처리방침). 광고 심사에 필요하다. 광고를 켜거나 수집하는 정보가 바뀌면 개인정보처리방침과 `updated`를 고친다.
-- `client/app.js` 페이지의 폼을 계산 함수에 연결하는 공통 스크립트.
+- `client/app.js` 페이지의 폼을 계산 함수에 연결하는 공통 스크립트. `client/lcd.js` 액정 숫자(빌드와 브라우저 공용), `client/home.js` 첫 화면의 날짜와 찾기.
+- `site/style.css` 탁상용 계산기 모양의 디자인. 원칙은 CLAUDE.md의 "화면 디자인"에 있다.
 - `build.mjs` 페이지 HTML, `sitemap.xml`, `robots.txt`, 구조화 데이터(JSON-LD) 생성. 계산기 페이지 아래에 "함께 쓰는 계산기"(같은 분류 먼저, 4개)를, 모든 페이지 하단에 소개·개인정보처리방침·문의 링크를 넣는다. `validate()`가 아래 규칙을 검사한다.
 - `site.config.json` 사이트 이름, 배포 주소(`baseUrl`), 문의 주소(`contactUrl`, GitHub 이슈), 검색 엔진 인증, 광고 설정.
 
