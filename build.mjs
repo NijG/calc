@@ -86,7 +86,7 @@ function layout({ title, description, canonical, body, jsonld, depth, home = fal
 <meta property="og:url" content="${esc(canonical)}">
 ${cfg.verification?.google ? `<meta name="google-site-verification" content="${esc(cfg.verification.google)}">` : ''}
 ${cfg.verification?.naver ? `<meta name="naver-site-verification" content="${esc(cfg.verification.naver)}">` : ''}
-<meta name="theme-color" content="#232323">
+<meta name="theme-color" content="#e8e5df">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(ICON)}">
 <link rel="stylesheet" href="${up}style.css">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}
@@ -105,7 +105,7 @@ ${body}
 `);
 }
 
-const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#c3c3c0"/><rect x="4" y="4" width="24" height="9" fill="#232323"/><path d="M5 16h6v5H5zM13 16h6v5h-6zM5 23h6v5H5zM13 23h6v5h-6z" fill="#fff"/><path d="M21 16h6v12h-6z" fill="#ff7a1a"/></svg>';
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#d8d4cc"/><rect x="4" y="4" width="24" height="9" fill="#2b2a27"/><path d="M5 16h6v5H5zM13 16h6v5h-6zM5 23h6v5H5zM13 23h6v5h-6z" fill="#fff"/><path d="M21 16h6v12h-6z" fill="#ff7a1a"/></svg>';
 
 // 이름표의 마지막 괄호(단위, 조건)는 작게 적는다.
 const labelHtml = s => { const m = s.match(/^(.*?)\s*(\([^()]*\))$/); return m ? `${esc(m[1])} <small>${esc(m[2].slice(1, -1))}</small>` : esc(s); };
@@ -172,7 +172,7 @@ function indexPage(list, free) {
 </div></div>
 <div class="in">
 <div class="groups">
-${cats.map((c, i) => `<section class="group${inCat(c).length < 3 ? ' few red' : i % 2 ? ' dark' : ''}"><h2>${esc(c)}</h2>${keys(inCat(c), './')}</section>`).join('\n')}
+${cats.map((c, i) => `<section class="group${inCat(c).length < 3 ? ' few' : ''}${i % 2 ? ' yellow' : ''}"><h2>${esc(c)}</h2>${keys(inCat(c), './')}</section>`).join('\n')}
 <section class="group few"><h2>오늘의 정보</h2><ul class="keys"><li data-find="무료 게임 에픽 스팀 GOG"><a class="key hot" href="./${FREE_GAMES.slug}/"><b>무료 게임</b><small>${games.length ? `지금 0원으로 받는 게임 ${games.length}개` : '0원으로 받는 게임 목록'}</small></a></li></ul></section>
 <p id="none" hidden>그런 계산기는 아직 없습니다. 다른 말로 찾아 보세요.</p>
 </div>

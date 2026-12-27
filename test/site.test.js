@@ -71,9 +71,11 @@ test('입력 금액을 만·억 단위로 읽어 준다', () => {
   assert.deepEqual([9000000, 10320, 100000000, 123450000, 9999, 0, '', 'x'].map(readWon), ['900만 원', '1만 320원', '1억 원', '1억 2,345만 원', '', '', '', '']);
 });
 
-test('화면에 둥근 모서리와 상자를 두르는 테두리를 쓰지 않는다', () => {
+test('모서리는 각지게, 상자 테두리는 4px로 한다', () => {
   const css = fs.readFileSync(new URL('../site/style.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /border-radius/);
-  assert.doesNotMatch(css, /border:(?!\s*0)/);
+  const borders = [...css.matchAll(/border:\s*([^;}]+)/g)].map((m) => m[1].trim());
+  assert.ok(borders.length > 3);
+  for (const b of borders) assert.match(b, /^4px solid var\(/);
   assert.doesNotMatch(fs.readFileSync(new URL('../build.mjs', import.meta.url), 'utf8'), /border-radius|\brx=/);
 });
