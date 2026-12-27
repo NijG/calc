@@ -3,6 +3,7 @@
 //
 // 배포하는 상점을 직접 읽고, 그 상점의 페이지로 바로 연결한다. 배포를 모아 놓은 다른 사이트는 거치지 않는다.
 // - 에픽게임즈: 무료 게임 자료(PC)와 안드로이드 스토어 첫 화면 자료. 시작·마감 시각이 정확하다.
+//   안드로이드 자료는 GitHub Actions의 접속을 막아서(403) 이 컴퓨터에서 읽을 때만 나온다. 우회하지 않고 페이지에 공식 링크를 둔다.
 // - 스팀: 100% 할인 검색 결과와 상점 페이지. 한국 정가, 한국어 지원, 이용자 평가도 여기서 읽는다.
 // - GOG: 첫 화면의 배포 칸. 마감 시각과 지원 언어가 있다.
 // - itch.io: 할인 목록에서 개발자가 100% 할인으로 나눠 주는 게임. 게임 페이지에서 0원과 마감 시각을 다시 확인한다.
@@ -122,7 +123,7 @@ async function gogFree(fetchImpl, now) {
 
 // ---- itch.io
 
-const ITCH = { pages: 12, check: 40, show: 10, perMaker: 2, minUsd: 2, minRating: 4.2, minVotes: 20, maxDays: 45 };
+const ITCH = { pages: 8, check: 24, gapMs: 700, show: 10, perMaker: 2, minUsd: 2, minRating: 4.2, minVotes: 20, maxDays: 45 };
 const ITCH_OS = { Windows: '윈도우', macOS: '맥', Linux: '리눅스', Android: '안드로이드', HTML5: '웹 브라우저' };
 
 // 할인 목록(RSS)에서 전액 할인만 고른다. 몇 년씩 계속되는 할인은 원래 무료인 게임으로 보고 뺀다.
@@ -159,18 +160,27 @@ export function parseItchPage(html, g, now) {
   };
 }
 
-async function itchFree(fetchImpl, now, log) {
+async function itchFree(fetchImpl, now, log, sleep) {
+  // 빠르게 여러 번 읽으면 itch.io가 거절한다(429). 하나씩 간격을 두고 읽고, 거절당하면 쉬었다가 한 번만 다시 읽는다.
+  const read = async (url) => {
+    await sleep(ITCH.gapMs);
+    return get(fetchImpl, url, 'text').catch(async (e) => {
+      if (!/ 429$/.test(e.message)) throw e;
+      await sleep(6000);
+      return get(fetchImpl, url, 'text');
+    });
+  };
   const pages = [], errors = [];
-  await eachOf(Array.from({ length: ITCH.pages }, (_, i) => i + 1), async (n) => {
-    try { pages[n] = parseItchSales(await get(fetchImpl, `https://itch.io/games/on-sale.xml?page=${n}`, 'text'), now); } catch (e) { errors.push(e); }
-  });
-  if (errors.length > ITCH.pages / 2) throw errors[0];
+  for (let n = 1; n <= ITCH.pages; n++) {
+    try { pages[n] = parseItchSales(await read(`https://itch.io/games/on-sale.xml?page=${n}`), now); } catch (e) { errors.push(e); }
+    if (errors.length > 2) throw errors[0];
+  }
   // 목록은 인기순이다. 앞쪽부터 정해진 수만큼만 게임 페이지를 연다.
   const rows = [...new Map(pages.flat().filter(Boolean).map((g) => [g.url, g])).values()].slice(0, ITCH.check);
   const found = [];
-  await eachOf(rows, async (g) => {
-    try { found.push(parseItchPage(await get(fetchImpl, g.url, 'text'), g, now)); } catch (e) { log(`${g.title}: itch.io 페이지를 읽지 못함 (${e.message})`); }
-  });
+  for (const g of rows) {
+    try { found.push(parseItchPage(await read(g.url), g, now)); } catch (e) { log(`${g.title}: itch.io 페이지를 읽지 못함 (${e.message})`); }
+  }
   const maker = (g) => new URL(g.url).host;
   return found.filter(Boolean).sort((a, b) => b.rating.count - a.rating.count)
     .filter((g, i, all) => all.slice(0, i).filter((x) => maker(x) === maker(g)).length < ITCH.perMaker).slice(0, ITCH.show);
@@ -280,9 +290,11 @@ const worth = (g) => g.krw || (g.usd || 0) * 1400;
 export const sortGames = (list) => [...list].sort((a, b) =>
   rank(a) - rank(b) || (rank(a) === 0 ? a.endsAt - b.endsAt : rank(a) === 3 ? (b.rating?.count || 0) - (a.rating?.count || 0) : worth(b) - worth(a)));
 
-export async function collect({ fetchImpl = fetch, now = Date.now(), log = () => {} } = {}) {
+// skip: 읽지 않을 출처. itch.io는 천천히 읽어서 30초쯤 걸린다.
+export async function collect({ skip = [], fetchImpl = fetch, now = Date.now(), log = () => {}, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const sources = {};
   const from = async (name, run) => {
+    if (skip.includes(name)) return [];
     try { const r = await run(); sources[name] = true; return r; }
     catch (e) { sources[name] = false; log(`${name} 읽기 실패: ${e.message}${e.cause?.code ? ` (${e.cause.code})` : ''}`); return []; }
   };
@@ -291,7 +303,7 @@ export async function collect({ fetchImpl = fetch, now = Date.now(), log = () =>
     from('epicMobile', async () => parseEpicMobile(await get(fetchImpl, 'https://egs-platform-service.store.epicgames.com/api/v2/public/discover/home?count=10&country=KR&locale=ko&platform=android&start=0&store=EGS'), now)),
     from('steam', () => steamFree(fetchImpl, now)),
     from('gog', () => gogFree(fetchImpl, now)),
-    from('itch', () => itchFree(fetchImpl, now, log)),
+    from('itch', () => itchFree(fetchImpl, now, log, sleep)),
   ]);
   const games = merge(...lists);
   await eachOf(games, async (g, i) => {

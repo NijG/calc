@@ -126,13 +126,15 @@ const stores = (u) => {
 };
 
 test('상점 하나가 막혀도 나머지로 만들고, 막힌 상점만 지난 자료에서 이어받는다', async () => {
-  const fresh = await collect({ fetchImpl: async (u) => stores(u), now: NOW });
+  const fresh = await collect({ fetchImpl: async (u) => stores(u), now: NOW, sleep: async () => {} });
   assert.deepEqual(fresh.sources, { epic: false, epicMobile: true, steam: true, gog: true, itch: true });
   assert.deepEqual(fresh.games.map((g) => g.title), ['Calico', 'Memoria', 'Small 1', 'Small 2']); // 한 개발자는 2개까지
   const [calico, memoria, small] = fresh.games;
   assert.deepEqual([calico.krw, calico.korean], [5100, null]); // 휴대폰판의 언어는 스팀으로 판단하지 않는다
   assert.deepEqual([memoria.krw, memoria.usd, memoria.korean], [null, 19.99, false]); // 받는 상점의 정가와 언어가 먼저다
   assert.equal(small.steamId, undefined);
+  const quick = await collect({ skip: ['itch'], fetchImpl: async (u) => { assert.ok(!u.includes('itch.io')); return stores(u); }, now: NOW });
+  assert.deepEqual([quick.sources.itch, quick.games.length], [undefined, 2]);
   const old = parseEpic(epicJson(epic(), epic({ id: 'x', title: 'Ended', promotions: { promotionalOffers: [offer('2026-12-26T16:00:00.000Z', '2026-12-27T10:30:00.000Z')] } })), NOW);
   const data = carryOver(fresh, { games: [...old, { title: 'From a list site', store: 'gog', via: 'gamerpower', url: 'https://www.gamerpower.com/x' }] }, NOW + 3600e3);
   assert.deepEqual(data.games.map((g) => g.title), ['GAME', 'Calico', 'Memoria', 'Small 1', 'Small 2']);
