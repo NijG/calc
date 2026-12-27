@@ -153,7 +153,7 @@ test('페이지: 끝난 게임과 모르는 주소는 빼고, 글자를 안전�
   assert.match(html, /한국어 없음 · 스팀 평가 93% 긍정\(8,085개\)/);
   assert.match(html, /12월 27일 19:00\(한국 시간\)/);
   assert.match(html, />에픽게임즈에서 받기<\/a>/);
-  for (const [, u] of html.matchAll(/class="button" href="([^"]+)"/g)) assert.ok(officialUrl(u), u);
+  for (const [, u] of html.matchAll(/class="button[^"]*" href="([^"]+)"/g)) assert.ok(officialUrl(u), u);
   assert.match(freeGamesBody({ updated: null, games: [] }, NOW), /지금 보여 드릴 배포가 없습니다/);
   assert.equal(priceText({ usd: 19.99 }), '19.99달러');
   assert.ok(FREE_GAMES.description.length >= 50 && FREE_GAMES.description.length <= 160);

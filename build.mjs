@@ -86,7 +86,7 @@ function layout({ title, description, canonical, body, jsonld, depth, home = fal
 <meta property="og:url" content="${esc(canonical)}">
 ${cfg.verification?.google ? `<meta name="google-site-verification" content="${esc(cfg.verification.google)}">` : ''}
 ${cfg.verification?.naver ? `<meta name="naver-site-verification" content="${esc(cfg.verification.naver)}">` : ''}
-<meta name="theme-color" content="#f5b820">
+<meta name="theme-color" content="#232323">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(ICON)}">
 <link rel="stylesheet" href="${up}style.css">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}
@@ -105,7 +105,7 @@ ${body}
 `);
 }
 
-const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#f5b820"/><rect x="5" y="5" width="22" height="8" rx="2" fill="#322d28"/><path d="M5 16h6v5H5zM13 16h6v5h-6zM5 23h6v5H5zM13 23h6v5h-6z" fill="#fff9ea"/><path d="M21 16h6v12h-6z" fill="#cf3612"/></svg>';
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#c3c3c0"/><rect x="4" y="4" width="24" height="9" fill="#232323"/><path d="M5 16h6v5H5zM13 16h6v5h-6zM5 23h6v5H5zM13 23h6v5h-6z" fill="#fff"/><path d="M21 16h6v12h-6z" fill="#ff7a1a"/></svg>';
 
 // 이름표의 마지막 괄호(단위, 조건)는 작게 적는다.
 const labelHtml = s => { const m = s.match(/^(.*?)\s*(\([^()]*\))$/); return m ? `${esc(m[1])} <small>${esc(m[2].slice(1, -1))}</small>` : esc(s); };
@@ -163,18 +163,20 @@ function indexPage(list, free) {
   const now = new Date(Date.now() + 9 * 3600e3).toISOString();
   const games = liveGames(free, Date.now());
   const body = `
-<div class="in">
+<div class="face"><div class="in">
 <div class="top"><h1 class="brand">${esc(cfg.siteName)}</h1><span class="solar"></span></div>
 <div class="head">
 <div class="lcd today"><div id="today">${lcd(now.slice(5, 10).replace('-', '.'))}</div><p class="now"><span id="today-day">오늘</span><br><span id="today-week"></span><br><span id="today-left"></span></p></div>
-<form class="find" role="search"><label class="sr" for="find">계산기 찾기</label><input id="find" type="search" autocomplete="off" placeholder="찾기: 연차, 월세, 이자"></form>
-<p class="promise">계산식마다 공식 근거를 적어 두었습니다. 입력한 값은 이 브라우저 밖으로 나가지 않습니다.</p>
+<form class="find" role="search"><label for="find">무엇을 계산할까요?</label><input id="find" type="search" autocomplete="off" placeholder="연차, 월세, 이자"></form>
 </div>
+</div></div>
+<div class="in">
 <div class="groups">
-${cats.map((c, i) => `<section class="group${i % 2 ? ' dark' : ''}${inCat(c).length < 3 ? ' few' : ''}"><h2>${esc(c)}</h2>${keys(inCat(c), './')}</section>`).join('\n')}
-<section class="group few"><h2>오늘의 정보</h2><ul class="keys"><li data-find="무료 게임 에픽 스팀 GOG"><a class="key red" href="./${FREE_GAMES.slug}/"><b>무료 게임</b><small>${games.length ? `지금 0원으로 받는 게임 ${games.length}개` : '0원으로 받는 게임 목록'}</small></a></li></ul></section>
+${cats.map((c, i) => `<section class="group${inCat(c).length < 3 ? ' few red' : i % 2 ? ' dark' : ''}"><h2>${esc(c)}</h2>${keys(inCat(c), './')}</section>`).join('\n')}
+<section class="group few"><h2>오늘의 정보</h2><ul class="keys"><li data-find="무료 게임 에픽 스팀 GOG"><a class="key hot" href="./${FREE_GAMES.slug}/"><b>무료 게임</b><small>${games.length ? `지금 0원으로 받는 게임 ${games.length}개` : '0원으로 받는 게임 목록'}</small></a></li></ul></section>
 <p id="none" hidden>그런 계산기는 아직 없습니다. 다른 말로 찾아 보세요.</p>
 </div>
+<p class="promise">계산식마다 공식 근거를 적어 두었습니다. 입력한 값은 이 브라우저 밖으로 나가지 않습니다.</p>
 </div>
 <script type="module" src="./home.js"></script>`;
   return layout({ title: `${cfg.siteName}: 퇴직금·주휴수당·대출 이자 계산`, description: `퇴직금, 주휴수당, 대출 이자, 연차 등 생활 계산 ${list.length}가지를 한곳에서. 계산식과 법령 근거를 함께 설명하는 무료 생활 계산기 모음입니다.`, canonical: url(''), body, depth: 0, home: true });
@@ -182,7 +184,7 @@ ${cats.map((c, i) => `<section class="group${i % 2 ? ' dark' : ''}${inCat(c).len
 
 function infoPage(ip) {
   const body = `
-<div class="in"><h1 class="name" style="padding:14px 0 30px">${esc(ip.title)}</h1></div>
+<div class="in"><h1 class="name" style="padding-bottom:28px">${esc(ip.title)}</h1></div>
 <article class="sheet"><div class="in"><div class="guide">${ip.body}
 <p class="updated">시행·수정일: ${esc(ip.updated)}</p></div></div></article>`;
   return layout({ title: `${ip.title} | ${cfg.siteName}`, description: ip.description, canonical: url(`${ip.slug}/`), body, depth: 1, ads: false });
@@ -228,7 +230,7 @@ function build() {
     ...(free.updated ? [[url(`${FREE_GAMES.slug}/`), new Date(free.updated + 9 * 3600e3).toISOString().slice(0, 10)]] : []), ...info.map(ip => [url(`${ip.slug}/`), ip.updated])];
   fs.writeFileSync(path.join(dist, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${esc(u)}</loc><lastmod>${d}</lastmod></url>`).join('\n')}\n</urlset>\n`);
-  fs.writeFileSync(path.join(dist, '404.html'), layout({ title: `페이지를 찾을 수 없습니다 | ${cfg.siteName}`, description: '요청한 계산기 페이지를 찾을 수 없습니다. 첫 화면에서 다른 계산기를 찾아보세요.', canonical: url(''), body: `<div class="in"><h1 class="name">페이지를 찾을 수 없습니다</h1><div class="calc" style="display:block"><div class="lcd"><p>없는 주소입니다</p>${lcd('E 404')}</div><p style="padding:26px 0 60px;max-width:320px"><a class="key" href="${esc(url(''))}"><b>전체 계산기</b></a></p></div></div>`, depth: 'abs', ads: false }));
+  fs.writeFileSync(path.join(dist, '404.html'), layout({ title: `페이지를 찾을 수 없습니다 | ${cfg.siteName}`, description: '요청한 계산기 페이지를 찾을 수 없습니다. 첫 화면에서 다른 계산기를 찾아보세요.', canonical: url(''), body: `<div class="in"><h1 class="name">페이지를 찾을 수 없습니다</h1><div class="calc" style="display:block"><div class="screen"><div class="lcd"><p>없는 주소입니다</p>${lcd('E 404')}</div></div><p style="padding:26px 0 60px;max-width:320px"><a class="key" href="${esc(url(''))}"><b>전체 계산기</b></a></p></div></div>`, depth: 'abs', ads: false }));
   fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${url('sitemap.xml')}\n`);
   fs.writeFileSync(path.join(dist, '.nojekyll'), '');
   console.log(`dist/ 에 ${pages.length}개 계산기 페이지와 무료 게임 ${liveGames(free, Date.now()).length}개를 만들었습니다.`);

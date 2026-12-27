@@ -35,7 +35,7 @@ function clock(g) {
 // brief: 작은 게임 목록용. 상점 이름은 제목에 있으므로 되풀이하지 않는다.
 function parts(g, brief = false) {
   const info = [
-    ...(g.genres || []).slice(0, brief ? 2 : 3), ...(g.modes || []),
+    g.mobile ? '안드로이드' : null, ...(g.genres || []).slice(0, brief ? 2 : 3), ...(g.modes || []),
     g.os?.length ? `${g.os.join('·')}용` : null,
     g.korean === true ? '한국어 지원' : g.korean === false ? '한국어 없음' : null,
     g.review && g.review.count >= 10 ? `스팀 평가 ${g.review.pct}% 긍정(${g.review.count.toLocaleString('ko-KR')}개)` : null,
@@ -49,7 +49,6 @@ function parts(g, brief = false) {
     price: `${price ? `<s>${esc(price)}</s> ` : ''}<b>0원</b>`,
     info: info.length ? `<p class="info">${esc(info.join(' · '))}</p>` : '',
     deadline: deadline ? `${esc(deadline)}까지` : '마감일 표시 없음',
-    store: `${esc(storeName(g.store))}${g.mobile ? ' 안드로이드' : ''}`,
     link: (cls) => `<a class="${cls}" href="${esc(g.url)}" rel="nofollow noopener" target="_blank"${brief ? ` aria-label="${esc(`${g.title} ${storeName(g.store)}에서 받기`)}">받기` : `>${esc(storeName(g.store))}에서 받기`}</a>`,
   };
 }
@@ -57,7 +56,7 @@ function parts(g, brief = false) {
 function pick(g) {
   const p = parts(g), c = clock(g);
   return `<li${p.attrs}><div><h3>${p.name}</h3><p class="price">${p.price}</p>${p.info}</div>
-<div><div class="lcd"><p>${p.deadline}<span class="left"></span></p>${c ? lcd(c) : ''}</div>${p.link('button key red')}</div></li>`;
+<div><div class="lcd"><p>${p.deadline}<span class="left"></span></p>${c ? lcd(c) : ''}</div>${p.link('button key hot')}</div></li>`;
 }
 
 function small(g) {

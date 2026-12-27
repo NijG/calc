@@ -70,3 +70,10 @@ test('액정: 숫자는 세그먼트로, 한글 단위는 글자로 그리고 �
 test('입력 금액을 만·억 단위로 읽어 준다', () => {
   assert.deepEqual([9000000, 10320, 100000000, 123450000, 9999, 0, '', 'x'].map(readWon), ['900만 원', '1만 320원', '1억 원', '1억 2,345만 원', '', '', '', '']);
 });
+
+test('화면에 둥근 모서리와 상자를 두르는 테두리를 쓰지 않는다', () => {
+  const css = fs.readFileSync(new URL('../site/style.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /border-radius/);
+  assert.doesNotMatch(css, /border:(?!\s*0)/);
+  assert.doesNotMatch(fs.readFileSync(new URL('../build.mjs', import.meta.url), 'utf8'), /border-radius|\brx=/);
+});
