@@ -3,9 +3,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { pages } from '../site/pages.mjs';
 import { tools } from '../site/tools.mjs';
-import { contentHash, validateTools } from '../build.mjs';
+import { contentHash, validateTools, versionedJs } from '../build.mjs';
 import { HIDDEN_MONEY, SERVICES, hiddenMoneyBody } from '../site/hidden-money.mjs';
 import { changedUrls, payload, submit } from '../site/indexnow.mjs';
+
+test('스크립트가 불러오는 파일에는 모두 버전이 붙는다', () => {
+  let n = 0;
+  for (const dir of ['client', 'client/tools', 'lib']) for (const f of fs.readdirSync(new URL(`../${dir}/`, import.meta.url)).filter((x) => x.endsWith('.js'))) {
+    const js = versionedJs(fs.readFileSync(new URL(`../${dir}/${f}`, import.meta.url), 'utf8'));
+    for (const [, spec] of js.matchAll(/^import[^'"`]*['"`]([^'"`]+)|\bimport\(\s*['"`]([^'"`]+)/gm)) if (spec) { n++; assert.match(spec, /\.js\?v=[0-9a-f]{8}$/, `${dir}/${f}: ${spec}`); }
+  }
+  assert.ok(n > 15);
+  assert.match(versionedJs('const mod = await import(`./lib/${cfg.module}`);'), /cfg\.module\}\?v=[0-9a-f]{8}`\)/);
+});
 
 test('딸깍 도구가 빌드 규칙을 통과하고, 스크립트가 찾는 칸이 화면에 있다', () => {
   assert.deepEqual(validateTools(tools, pages.map((p) => p.slug)), []);

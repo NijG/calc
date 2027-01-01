@@ -19,7 +19,9 @@ const cfg = JSON.parse(fs.readFileSync(path.join(root, 'site.config.json'), 'utf
 const dev = process.argv.includes('--dev');
 const CLIENT = ['app.js', 'lcd.js', 'home.js', 'free-games.js', 'jupjup.js', ...fs.readdirSync(path.join(root, 'client', 'tools')).map(f => `tools/${f}`)];
 // 디자인이나 스크립트가 바뀌면 주소도 바뀌게 해서, 브라우저에 남은 옛 파일과 새 페이지가 섞이지 않게 한다.
-const ver = crypto.createHash('sha1').update([path.join('site', 'style.css'), ...CLIENT.map(f => path.join('client', f))].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('')).digest('hex').slice(0, 8);
+const ver = crypto.createHash('sha1').update([path.join('site', 'style.css'), ...CLIENT.map(f => path.join('client', f)), ...fs.readdirSync(path.join(root, 'lib')).map(f => path.join('lib', f))].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('')).digest('hex').slice(0, 8);
+// 스크립트가 불러오는 파일에도 같은 버전을 붙인다. 브라우저가 기억한 옛 계산 파일과 새 화면 파일이 섞이면 페이지가 멈춘다.
+export const versionedJs = js => js.replace(/((?:\bfrom|\bimport\()\s*['"`]\.{1,2}\/[^'"`]+)(?=['"`])/g, `$1?v=${ver}`);
 const versioned = html => html.replace(/((?:href|src)="[^"]*(?:style\.css|(?:app|home|free-games|jupjup|tools\/[a-z0-9-]+)\.js))"/g, `$1?v=${ver}"`);
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -290,9 +292,10 @@ function build() {
   if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(path.join(dist, 'lib'), { recursive: true });
-  for (const f of fs.readdirSync(path.join(root, 'lib'))) fs.copyFileSync(path.join(root, 'lib', f), path.join(dist, 'lib', f));
+  const copyJs = (from, to) => fs.writeFileSync(path.join(dist, to), versionedJs(fs.readFileSync(path.join(root, from), 'utf8')));
+  for (const f of fs.readdirSync(path.join(root, 'lib'))) copyJs(path.join('lib', f), path.join('lib', f));
   fs.mkdirSync(path.join(dist, 'tools'), { recursive: true });
-  for (const f of CLIENT) fs.copyFileSync(path.join(root, 'client', f), path.join(dist, f));
+  for (const f of CLIENT) copyJs(path.join('client', f), f);
   fs.copyFileSync(path.join(root, 'site', 'style.css'), path.join(dist, 'style.css'));
   const now = Date.now();
   const today = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
