@@ -71,11 +71,14 @@ test('입력 금액을 만·억 단위로 읽어 준다', () => {
   assert.deepEqual([9000000, 10320, 100000000, 123450000, 9999, 0, '', 'x'].map(readWon), ['900만 원', '1만 320원', '1억 원', '1억 2,345만 원', '', '', '', '']);
 });
 
-test('모서리는 각지게, 상자 테두리는 4px로 한다', () => {
+test('선은 1px로 가늘게, 모서리는 살짝만 둥글게 한다', () => {
   const css = fs.readFileSync(new URL('../site/style.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(css, /border-radius/);
   const borders = [...css.matchAll(/border:\s*([^;}]+)/g)].map((m) => m[1].trim());
   assert.ok(borders.length > 3);
-  for (const b of borders) assert.match(b, /^4px solid var\(/);
-  assert.doesNotMatch(fs.readFileSync(new URL('../build.mjs', import.meta.url), 'utf8'), /border-radius|\brx=/);
+  for (const b of borders) assert.match(b, /^1px solid var\(/);
+  assert.doesNotMatch(css, /border-(left|right)\s*:/); // 한쪽에만 두른 띠
+  const radius = [...css.matchAll(/border-radius:\s*([^;}]+)/g)].map((m) => m[1].trim());
+  assert.ok(radius.length > 3);
+  for (const r of radius) assert.match(r, /^(0|var\(--r(-s)?\))$/);
+  for (const [, px] of css.matchAll(/--r(?:-s)?:\s*(\d+)px/g)) assert.ok(Number(px) >= 4 && Number(px) <= 10);
 });

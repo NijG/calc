@@ -1,13 +1,14 @@
 /* 탁상용 계산기: 따뜻한 밝은 회색 본체, 흰색·연한 노랑·연한 오렌지 단추. 누가 들어와도 편안해야 하므로
    진한 색을 넓게 칠하지 않는다. 검정은 글자와 액정 숫자에만, 빨강은 짧은 글자에만 쓴다. 설명 글은 본체 아래의 흰 설명서에 둔다.
    색은 계정 주인이 고른 회색, 흰색, 검정, 오렌지, 노랑, 빨강만 쓴다.
-   모서리는 모두 각지게 하고, 상자에는 4px 테두리를 두른다. */
+   선은 1px, 모서리는 아주 조금만 둥글린다(--r, --r-s). 알약 모양이나 한쪽에만 두른 굵은 띠는 쓰지 않는다. */
 :root {
   color-scheme: light;
-  --body: #f6f4f0; --body-dark: #d8d4cc; --plate: #e8e5df; --ink: #2b2a27; --soft: #605d56;
-  --key: #fff; --line: #cdc8bd; --lcd-line: #aaa69e;
-  --orange: #ffb27a; --orange-edge: #dc8a4e; --red: #b03a2c; --yellow: #ffeab0; --yellow-edge: #dcc27c;
-  --lcd: #dadecf; --lcd-ink: #2b2a27; --paper: #fff; --rule: #e6e3dd;
+  --r: 8px; --r-s: 6px;
+  --body: #faf8f4; --body-dark: #e6e1d7; --plate: #f0ece4; --ink: #34312b; --soft: #6a655b;
+  --key: #fff; --line: #ddd7ca; --field: #bcb5a6; --lcd-line: #c3c8b6; --post: #c0b9ab;
+  --orange: #ffc598; --orange-edge: #eeaa74; --peach: #ffdcbd; --red: #b8402f; --yellow: #fff0c6; --yellow-edge: #e9d49a; --over: #fff8e6;
+  --lcd: #dfe3d4; --lcd-ink: #34312b; --paper: #fff; --rule: #eeeae1;
 }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
@@ -18,43 +19,44 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 .in { max-width: 1040px; margin: 0 auto; padding: 0 max(18px, env(safe-area-inset-left)); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: var(--r-s); }
 
 /* 본체 위쪽의 회색 판: 이름, 태양전지, 제목. 화면 양 끝까지 채운다. */
 .top, .name, .stamp, .screen { background: var(--plate); box-shadow: 0 0 0 100vmax var(--plate); clip-path: inset(0 -100vmax); }
 .face { background: var(--plate); padding-bottom: 22px; }
 .face .top { padding-left: 0; padding-right: 0; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 18px; padding-bottom: 16px; }
-.brand { font-size: 1.18rem; font-weight: 800; letter-spacing: -.03em; text-decoration: none; line-height: 1.2; }
+.brand { font-size: 1.18rem; font-weight: 700; letter-spacing: -.03em; text-decoration: none; line-height: 1.2; }
 h1.brand { font-size: clamp(1.7rem, 6vw, 2.5rem); flex: none; }
 
 /* 액정 */
-.lcd { container-type: inline-size; background: var(--lcd); color: var(--lcd-ink); border: 4px solid var(--lcd-line); padding: 9px 14px 15px; }
+.lcd { container-type: inline-size; background: var(--lcd); color: var(--lcd-ink); border: 1px solid var(--lcd-line); border-radius: var(--r); padding: 11px 16px 16px; }
 .lcd p { font-size: .95rem; font-weight: 600; line-height: 1.4; }
 .seg { display: flex; justify-content: flex-end; align-items: flex-end; font-size: 2.2rem; font-size: min(var(--max, 4.2rem), calc(100cqi / var(--n))); height: 1em; margin-top: 8px; line-height: 1; }
 .seg svg { flex: none; height: 1em; width: .572em; margin-left: .088em; fill: currentColor; transform: skewX(-5deg); }
 .seg svg.dot { width: .21em; margin-left: .06em; overflow: visible; }
 .seg .off { opacity: .07; }
-.seg span { font-size: .6em; font-weight: 800; letter-spacing: -.02em; line-height: .95; margin-left: .1em; white-space: nowrap; }
+.seg span { font-size: .6em; font-weight: 700; letter-spacing: -.02em; line-height: .95; margin-left: .1em; white-space: nowrap; }
 .seg i { width: .32em; }
 .lcd .msg { font-size: 1.1rem; min-height: 2.4em; display: flex; align-items: center; }
 
 /* 단추 */
-.key { display: block; height: 100%; border: 4px solid var(--line); padding: 10px 13px 11px; text-decoration: none; background: var(--key); color: var(--ink); transition: transform .06s, border-color .06s; -webkit-tap-highlight-color: transparent; }
-.key b { display: block; font-size: 1.22rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.3; }
+.key { display: block; height: 100%; border: 1px solid var(--line); border-radius: var(--r); padding: 10px 13px 11px; text-decoration: none; background: var(--key); color: var(--ink); transition: transform .06s, border-color .06s; -webkit-tap-highlight-color: transparent; }
+.key b { display: block; font-size: 1.22rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.3; }
 .key small { display: block; font-size: .9rem; line-height: 1.4; color: var(--soft); }
 .key.hot { background: var(--orange); color: var(--ink); border-color: var(--orange-edge); }
 .key.hot small { color: var(--ink); }
 button.key { width: 100%; height: auto; font-family: inherit; text-align: center; cursor: pointer; }
-.key:active { transform: translateY(3px); border-color: var(--ink); }
+.key:active { transform: translateY(1px); border-color: var(--soft); }
 
 /* 계산기 목록: 분류마다 상자 하나, 그 안의 줄은 모두 같은 높이와 같은 폭 */
-.group { background: var(--paper); border: 4px solid var(--line); break-inside: avoid; }
-.group h2 { background: var(--yellow); font-size: 1.05rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.4; padding: 9px 14px; }
-.group.games h2 { background: var(--orange); }
+.group { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; break-inside: avoid; }
+.group h2 { background: var(--yellow); font-size: 1.05rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.4; padding: 9px 14px; }
+.group.games h2 { background: var(--peach); }
 .keys li + li { border-top: 1px solid var(--rule); }
-.keys .key { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; padding: 8px 14px; border-width: 0; }
-.keys .key b { font-size: 1.1rem; font-weight: 700; }
+.keys .key { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; padding: 8px 14px; border-width: 0; border-radius: 0; }
+.keys .key:focus-visible { outline-offset: -3px; }
+.keys .key b { font-size: 1.06rem; font-weight: 500; letter-spacing: -.02em; }
 .keys .key small { text-align: right; }
 .keys .key:active { transform: none; background: var(--plate); }
 
@@ -72,19 +74,20 @@ button.key { width: 100%; height: auto; font-family: inherit; text-align: center
 .promise { padding: 18px 0 34px; border-top: 1px solid var(--soft); }
 
 /* 계산 화면 */
-.name { margin-top: -1px; padding: 1px 0 18px; font-size: clamp(1.75rem, 6.4vw, 2.6rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.15; }
+.name { margin-top: -1px; padding: 1px 0 18px; font-size: clamp(1.75rem, 6.4vw, 2.6rem); font-weight: 700; letter-spacing: -.045em; line-height: 1.15; }
 .calc { padding-bottom: 40px; }
+.screen .lcd { min-height: 130px; }
 .screen { position: sticky; top: 0; z-index: 2; margin-top: -1px; padding: 6px 0 20px; }
-input, select { width: 100%; height: 58px; font-family: inherit; font-size: 1.25rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; background-color: var(--paper); border: 4px solid var(--line); padding: 0 12px; appearance: none; -webkit-appearance: none; }
-input:focus, select:focus { outline: 0; border-color: var(--orange-edge); }
-textarea { display: block; width: 100%; font-family: inherit; font-size: 1.05rem; line-height: 1.6; color: var(--ink); background-color: var(--paper); border: 4px solid var(--line); padding: 10px 12px; resize: vertical; }
-textarea:focus { outline: 0; border-color: var(--orange-edge); }
+input, select { width: 100%; height: 54px; font-family: inherit; font-size: 1.25rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; background-color: var(--paper); border: 1px solid var(--field); border-radius: var(--r); padding: 0 14px; appearance: none; -webkit-appearance: none; }
+input:focus, select:focus { outline: 0; border-color: var(--orange-edge); box-shadow: 0 0 0 3px var(--yellow); }
+textarea { display: block; width: 100%; font-family: inherit; font-size: 1.05rem; line-height: 1.6; color: var(--ink); background-color: var(--paper); border: 1px solid var(--field); border-radius: var(--r); padding: 11px 14px; resize: vertical; }
+textarea:focus { outline: 0; border-color: var(--orange-edge); box-shadow: 0 0 0 3px var(--yellow); }
 input[type=file] { height: auto; padding: 10px; font-size: 1rem; font-weight: 500; }
-input::file-selector-button { font: inherit; font-weight: 800; color: var(--ink); background: var(--orange); border: 4px solid var(--orange-edge); padding: 8px 14px; margin-right: 12px; cursor: pointer; }
+input::file-selector-button { font: inherit; font-weight: 700; color: var(--ink); background: var(--orange); border: 1px solid var(--orange-edge); border-radius: var(--r-s); padding: 8px 14px; margin-right: 12px; cursor: pointer; }
 input::placeholder, textarea::placeholder { color: #6a6a67; font-weight: 500; }
 input[type=number] { -moz-appearance: textfield; }
 input::-webkit-inner-spin-button { display: none; }
-select { padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(-45deg, transparent 50%, var(--ink) 50%); background-size: 8px 8px; background-position: right 23px center, right 15px center; background-repeat: no-repeat; text-overflow: ellipsis; }
+select { padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%236a655b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5L7 7l5.5-5.5'/%3E%3C/svg%3E"); background-position: right 15px center; background-repeat: no-repeat; text-overflow: ellipsis; }
 .field { padding-top: 15px; }
 .field label { display: block; font-weight: 700; line-height: 1.4; margin-bottom: 6px; }
 .field label small { font-size: .88rem; font-weight: 500; color: var(--soft); }
@@ -97,7 +100,7 @@ select { padding-right: 40px; background-image: linear-gradient(45deg, transpare
 .row .button { flex: none; }
 #calc-result, #tool-result { padding-top: 22px; }
 summary { cursor: pointer; font-weight: 700; padding: 14px 0; }
-.table-wrap { overflow: auto; max-height: 420px; background: var(--paper); border: 4px solid var(--line); }
+.table-wrap { overflow: auto; max-height: 420px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); }
 table { border-collapse: collapse; width: 100%; font-size: .92rem; font-variant-numeric: tabular-nums; }
 th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 thead th { position: sticky; top: 0; background: var(--plate); font-weight: 700; }
@@ -107,14 +110,14 @@ tr.current td { background: var(--yellow); font-weight: 700; }
 .sheet { background: var(--paper); padding: 40px 0 48px; }
 .sheet .guide > :first-child { margin-top: 0; }
 .guide { max-width: 40em; }
-.guide h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.35; margin: 1.9em 0 .5em; }
+.guide h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.35; margin: 1.9em 0 .5em; }
 .guide p { margin: 0 0 .85em; }
 .guide .lead { font-size: 1.12rem; font-weight: 600; line-height: 1.6; }
 .guide ul { margin: 0 0 1em; }
 .guide li { padding: 9px 0; border-bottom: 1px solid var(--rule); }
 .guide li:first-child { border-top: 1px solid var(--rule); }
 .basis { margin-top: 36px; font-size: .95rem; line-height: 1.6; }
-.basis h2 { font-size: 1rem; font-weight: 800; margin-bottom: 6px; }
+.basis h2 { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
 .basis li { padding: 5px 0; }
 .updated { margin-top: 12px; color: var(--soft); }
 .more { padding-top: 34px; padding-bottom: 46px; }
@@ -125,8 +128,8 @@ tr.current td { background: var(--yellow); font-weight: 700; }
 /* 무료 게임 */
 .stamp { font-weight: 600; margin-top: -10px; padding-bottom: 20px; }
 .picks { display: grid; gap: 14px; padding: 20px 0 44px; }
-.picks li { display: grid; gap: 14px 28px; background: var(--paper); border: 4px solid var(--line); padding: 16px; }
-.picks h3 { font-size: 1.65rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; }
+.picks li { display: grid; gap: 14px 28px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; }
+.picks h3 { font-size: 1.65rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; }
 .picks .price { font-size: 1.12rem; margin-top: 6px; }
 .picks .price b { font-size: 1.3rem; color: var(--red); }
 .picks .info { color: var(--soft); font-size: .98rem; line-height: 1.55; margin-top: 6px; }
@@ -134,15 +137,15 @@ tr.current td { background: var(--yellow); font-weight: 700; }
 .picks .left { display: block; }
 .picks .left:empty { display: none; }
 .picks .lcd .seg { --max: 2.9rem; justify-content: flex-start; }
-.picks .key { height: auto; text-align: center; margin-top: 12px; font-weight: 800; font-size: 1.08rem; padding: 10px; }
+.picks .key { height: auto; text-align: center; margin-top: 12px; font-weight: 700; font-size: 1.08rem; padding: 10px; }
 .small-games { margin: 14px 0 44px; }
 .small-games li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 18px; align-items: center; align-content: start; padding: 13px 0; border-bottom: 1px solid var(--rule); }
 .small-games li:first-child { border-top: 1px solid var(--soft); }
-.small-games h3 { font-size: 1.12rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.35; }
+.small-games h3 { font-size: 1.12rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.35; }
 .small-games .info, .small-games .price { font-size: .95rem; line-height: 1.5; color: var(--soft); }
 .small-games .price b { color: var(--red); }
 .small-games .button { grid-column: 2; grid-row: 1 / span 3; }
-.small-games .button, .row .button { font-weight: 700; text-decoration: none; padding: 6px 14px; background: var(--yellow); border: 4px solid var(--yellow-edge); white-space: nowrap; }
+.small-games .button, .row .button { font-weight: 700; text-decoration: none; padding: 6px 14px; background: var(--yellow); border: 1px solid var(--yellow-edge); border-radius: var(--r-s); white-space: nowrap; }
 .small-games .button:active, .row .button:active { background: var(--orange); }
 .money .say { font-size: 1rem; line-height: 1.55; margin-top: 2px; }
 
@@ -152,26 +155,31 @@ tr.current td { background: var(--yellow); font-weight: 700; }
 .ladder > .tight { min-width: calc(var(--n) * 28px); }
 .ladder .tight .ends { gap: 2px; font-size: .9rem; }
 .ladder .ends { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
-.ladder .ends > * { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 5px 0; font: inherit; font-weight: 700; line-height: 1.25; text-align: center; word-break: break-all; color: var(--ink); background: var(--key); border: 4px solid var(--line); }
+.ladder .ends > * { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 5px 0; font: inherit; font-weight: 700; line-height: 1.25; text-align: center; word-break: break-all; color: var(--ink); background: var(--key); border: 1px solid var(--line); border-radius: var(--r-s); }
 .ladder .ends > button { cursor: pointer; background: var(--yellow); border-color: var(--yellow-edge); }
+.ladder .ends > .near { background: var(--yellow); border-color: var(--yellow-edge); }
 .ladder .ends > .on { background: var(--orange); border-color: var(--orange-edge); }
+.ladder b.on { animation: land .32s ease-out 2; }
+@keyframes land { 40% { transform: translateY(4px) scale(1.1); } }
 .ladder .lines { position: relative; }
-.ladder svg { display: block; fill: none; stroke: var(--lcd-line); stroke-width: 4; }
-.ladder polyline { stroke: var(--red); stroke-width: 6; stroke-dasharray: 1; }
-.ladder .lines p { position: absolute; inset: 0; margin: 14px 0; display: flex; align-items: center; justify-content: center; background: var(--plate); font-weight: 700; }
+.ladder svg { display: block; overflow: visible; fill: none; stroke: var(--post); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ladder polyline { stroke: var(--red); stroke-width: 4; }
+.ladder rect { fill: var(--red); stroke: #fff; }
+.ladder text { fill: #fff; stroke: none; font-size: 14px; font-weight: 700; text-anchor: middle; }
+.ladder .lines p { position: absolute; inset: 50% 0 auto; margin: 0 auto; width: max-content; max-width: 100%; transform: translateY(-50%); padding: 10px 18px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); font-weight: 600; }
 #all { margin-top: 18px; }
 
 /* 무순위 청약 */
-.empty { background: var(--paper); border: 4px solid var(--line); padding: 20px 16px; margin: 20px 0 44px; font-weight: 600; }
+.empty { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 20px 16px; margin: 20px 0 44px; font-weight: 600; }
 .picks .tag { font-weight: 700; }
 .picks dl { margin: 12px 0 0; }
 .picks dl div { display: flex; gap: 14px; padding: 6px 0; border-top: 1px solid var(--rule); line-height: 1.5; }
 .picks dt { flex: none; width: 3.4em; color: var(--soft); }
 .picks dd { margin: 0; font-weight: 600; }
 .homes .left { display: inline; }
-.sheet > .in > h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.03em; }
+.sheet > .in > h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -.03em; }
 .sheet > .in > h2 + p { max-width: 40em; }
-.left { font-weight: 800; color: #a02f22; white-space: nowrap; }
+.left { font-weight: 700; color: #a02f22; white-space: nowrap; }
 
 /* 아래쪽 */
 footer.site { background: var(--plate); font-size: .93rem; line-height: 1.6; padding: 26px 0 34px; }
@@ -179,7 +187,8 @@ footer.site nav { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 
 footer.site a { display: inline-block; padding: 4px 0; }
 
 @media (hover: hover) {
-  .key:hover { filter: brightness(1.05); }
+  .key:hover { background: var(--over); }
+  .key.hot:hover { background: #ffbb87; }
 }
 @media (min-width: 820px) {
   .head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: end; }
@@ -188,7 +197,7 @@ footer.site a { display: inline-block; padding: 4px 0; }
   .groups { padding: 32px 0 30px; }
   .calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 48px; }
   .screen { grid-column: 1 / -1; padding-bottom: 26px; }
-  .screen .lcd { padding-bottom: 24px; }
+  .screen .lcd { min-height: 152px; padding-bottom: 24px; }
   .screen .seg { --max: 5.4rem; margin-top: 0; }
   #calc-result, #tool-result { padding-top: 15px; }
   .sheet { padding: 56px 0 64px; }

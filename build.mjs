@@ -111,7 +111,7 @@ function layout({ title, description, canonical, body, jsonld, depth, home = fal
 <meta property="og:url" content="${esc(canonical)}">
 ${cfg.verification?.google ? `<meta name="google-site-verification" content="${esc(cfg.verification.google)}">` : ''}
 ${cfg.verification?.naver ? `<meta name="naver-site-verification" content="${esc(cfg.verification.naver)}">` : ''}
-<meta name="theme-color" content="#e8e5df">
+<meta name="theme-color" content="#f0ece4">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(ICON)}">
 <link rel="stylesheet" href="${up}style.css">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}
@@ -130,7 +130,7 @@ ${body}
 `);
 }
 
-const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#d8d4cc"/><rect x="4" y="4" width="24" height="9" fill="#2b2a27"/><path d="M5 16h6v5H5zM13 16h6v5h-6zM5 23h6v5H5zM13 23h6v5h-6z" fill="#fff"/><path d="M21 16h6v12h-6z" fill="#ff7a1a"/></svg>';
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#d8d4cc"/><rect x="4" y="4" width="24" height="9" rx="1.5" fill="#2b2a27"/><path d="M5 16h6v5H5zM13 16h6v5h-6zM5 23h6v5H5zM13 23h6v5h-6z" fill="#fff"/><path d="M21 16h6v12h-6z" fill="#ff7a1a"/></svg>';
 
 // 이름표의 마지막 괄호(단위, 조건)는 작게 적는다.
 const labelHtml = s => { const m = s.match(/^(.*?)\s*(\([^()]*\))$/); return m ? `${esc(m[1])} <small>${esc(m[2].slice(1, -1))}</small>` : esc(s); };
