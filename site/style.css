@@ -146,6 +146,21 @@ tr.current td { background: var(--yellow); font-weight: 700; }
 .small-games .button:active, .row .button:active { background: var(--orange); }
 .money .say { font-size: 1rem; line-height: 1.55; margin-top: 2px; }
 
+/* 사다리 게임: 위아래 이름표와 세로줄이 같은 폭의 칸에 맞는다 */
+.ladder { overflow-x: auto; margin-bottom: 18px; }
+.ladder > div { min-width: calc(var(--n) * 46px); }
+.ladder > .tight { min-width: calc(var(--n) * 28px); }
+.ladder .tight .ends { gap: 2px; font-size: .9rem; }
+.ladder .ends { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
+.ladder .ends > * { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 5px 0; font: inherit; font-weight: 700; line-height: 1.25; text-align: center; word-break: break-all; color: var(--ink); background: var(--key); border: 4px solid var(--line); }
+.ladder .ends > button { cursor: pointer; background: var(--yellow); border-color: var(--yellow-edge); }
+.ladder .ends > .on { background: var(--orange); border-color: var(--orange-edge); }
+.ladder .lines { position: relative; }
+.ladder svg { display: block; fill: none; stroke: var(--lcd-line); stroke-width: 4; }
+.ladder polyline { stroke: var(--red); stroke-width: 6; stroke-dasharray: 1; }
+.ladder .lines p { position: absolute; inset: 0; margin: 14px 0; display: flex; align-items: center; justify-content: center; background: var(--plate); font-weight: 700; }
+#all { margin-top: 18px; }
+
 /* 무순위 청약 */
 .empty { background: var(--paper); border: 4px solid var(--line); padding: 20px 16px; margin: 20px 0 44px; font-weight: 600; }
 .picks .tag { font-weight: 700; }
