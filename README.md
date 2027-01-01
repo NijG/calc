@@ -34,7 +34,7 @@
 ## 배포와 자동화
 
 - 사이트: https://nijg.github.io/calc/ (저장소 NijG/calc, `main` push → GitHub Actions가 테스트·빌드·배포)
-- Claude Code 예약 작업 `calc-site-daily`가 하루 두 번(약 11:40, 23:40 KST) TOPICS.md에서 계산기 1개씩 추가한다. 남은 주제가 5개 미만이면 새 주제 10개를 TOPICS.md에 보탠다. 규칙은 CLAUDE.md.
+- Claude Code 예약 작업 `calc-site-daily`가 하루 두 번(약 11:40, 23:40 KST) TOPICS.md에서 계산기나 딸깍 도구를 1개씩 추가한다. 월요일 오전 실행은 `site/health.mjs`로 먼저 점검하고 고칠 것이 있으면 그것부터 고친다. 남은 주제가 5개 미만이면 새 주제 10개를 TOPICS.md에 보탠다. 규칙은 CLAUDE.md.
 - 검색 등록 (2026-12-24 완료, 사이트맵 제출과 수집 요청까지):
   - Google Search Console: URL 접두어 속성 `https://nijg.github.io/calc/`, 인증 코드는 `site.config.json`의 `verification.google`.
   - 네이버 서치어드바이저: 호스트 단위만 받으므로 `https://nijg.github.io`로 등록했다. 인증 태그는 별도 저장소 NijG/nijg.github.io(`E:\nijg.github.io`)의 `index.html`에 있다. 그 저장소의 `robots.txt`가 호스트 전체에 적용되며 `/calc/sitemap.xml`을 알린다(`/calc/robots.txt`는 크롤러가 읽지 않는다).
