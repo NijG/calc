@@ -1,4 +1,5 @@
-// 정적 사이트 빌드: site/pages.mjs + lib/*.js + free-games.json(있으면) → dist/
+// 정적 사이트 빌드: site/pages.mjs(계산기) + site/tools.mjs(딸깍 도구) + lib/*.js
+// + free-games.json, leftover-homes.json(있으면, 배포할 때마다 새로 모음) → dist/
 // 사용: node build.mjs [--dev]   (--dev면 광고 자리를 점선 상자로 보여 준다)
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -6,17 +7,20 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pages } from './site/pages.mjs';
 import { infoPages } from './site/info.mjs';
+import { tools } from './site/tools.mjs';
 import { FREE_GAMES, freeGamesBody, liveGames } from './site/free-games-page.mjs';
+import { JUPJUP, jupjupBody, listedHomes } from './site/leftover-homes-page.mjs';
+import { HIDDEN_MONEY, SERVICES, hiddenMoneyBody } from './site/hidden-money.mjs';
 import { lcd } from './client/lcd.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(root, 'dist');
 const cfg = JSON.parse(fs.readFileSync(path.join(root, 'site.config.json'), 'utf8'));
 const dev = process.argv.includes('--dev');
-const CLIENT = ['app.js', 'lcd.js', 'home.js', 'free-games.js'];
+const CLIENT = ['app.js', 'lcd.js', 'home.js', 'free-games.js', 'jupjup.js', ...fs.readdirSync(path.join(root, 'client', 'tools')).map(f => `tools/${f}`)];
 // 디자인이나 스크립트가 바뀌면 주소도 바뀌게 해서, 브라우저에 남은 옛 파일과 새 페이지가 섞이지 않게 한다.
 const ver = crypto.createHash('sha1').update([path.join('site', 'style.css'), ...CLIENT.map(f => path.join('client', f))].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('')).digest('hex').slice(0, 8);
-const versioned = html => html.replace(/((?:href|src)="[^"]*(?:style\.css|app\.js|home\.js|free-games\.js))"/g, `$1?v=${ver}"`);
+const versioned = html => html.replace(/((?:href|src)="[^"]*(?:style\.css|(?:app|home|free-games|jupjup|tools\/[a-z0-9-]+)\.js))"/g, `$1?v=${ver}"`);
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const url = p => `${cfg.baseUrl.replace(/\/$/, '')}/${p}`;
@@ -40,6 +44,27 @@ export function validate(list) {
     if (!p.hint || p.hint.length < 4 || p.hint.length > 22) errors.push(`${at} hint(첫 화면 단추의 짧은 설명)는 4~22자`);
     if (!p.category) errors.push(`${at} category 필요`);
     for (const s of p.sources || []) if (!/^https:\/\//.test(s.url || '')) errors.push(`${at} 근거 주소는 https://로 시작해야 함`);
+  }
+  return errors;
+}
+
+// 딸깍 도구: 누르면 바로 끝나는 도구. 화면(form)과 스크립트(client/tools/<slug>.js)가 도구마다 다르다.
+export function validateTools(list, taken = []) {
+  const errors = [];
+  const slugs = new Set(taken);
+  for (const t of list) {
+    const at = `[도구 ${t.slug}]`;
+    if (!/^[a-z0-9-]+$/.test(t.slug || '')) errors.push(`${at} slug는 소문자·숫자·하이픈만`);
+    if (slugs.has(t.slug)) errors.push(`${at} slug 중복`);
+    slugs.add(t.slug);
+    if (!fs.existsSync(path.join(root, 'client', 'tools', `${t.slug}.js`))) errors.push(`${at} client/tools/${t.slug}.js 없음`);
+    if (!fs.existsSync(path.join(root, 'test', `${t.slug}.test.js`))) errors.push(`${at} test/${t.slug}.test.js 없음`);
+    if (!t.title || t.title.length > 60) errors.push(`${at} title은 1~60자`);
+    if (!t.description || t.description.length < 50 || t.description.length > 160) errors.push(`${at} description은 50~160자`);
+    if (!t.hint || t.hint.length < 4 || t.hint.length > 22) errors.push(`${at} hint는 4~22자`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t.checked || '')) errors.push(`${at} checked(YYYY-MM-DD) 필요`);
+    if (!t.form || !t.lcd?.length) errors.push(`${at} form과 lcd([이름, 값]) 필요`);
+    if ((t.body || '').replace(/<[^>]+>/g, '').trim().length < 300) errors.push(`${at} 설명 본문이 300자 미만`);
   }
   return errors;
 }
@@ -97,7 +122,7 @@ ${home ? '' : `<header class="in top"><a class="brand" href="${up}">${esc(cfg.si
 ${body}
 </main>
 <footer class="site"><div class="in">
-<nav><a href="${up}">전체 계산기</a><a href="${up}${FREE_GAMES.slug}/">무료 게임</a><a href="${up}about/">사이트 소개</a><a href="${up}privacy/">개인정보처리방침</a><a href="${esc(cfg.contactUrl)}" rel="noopener" target="_blank">문의</a></nav>
+<nav><a href="${up}">전체 계산기</a><a href="${up}${JUPJUP.slug}/">무순위 청약</a><a href="${up}${FREE_GAMES.slug}/">무료 게임</a><a href="${up}${HIDDEN_MONEY.slug}/">숨은 돈 찾기</a><a href="${up}about/">사이트 소개</a><a href="${up}privacy/">개인정보처리방침</a><a href="${esc(cfg.contactUrl)}" rel="noopener" target="_blank">문의</a></nav>
 <p>${esc(note)}</p>
 </div></footer>
 </body>
@@ -156,25 +181,63 @@ ${cfg.ads.provider || dev ? `<div class="in">${adSlot('bottom')}</div>` : ''}
   return layout({ title: `${p.title} | ${cfg.siteName}`, description: p.description, canonical, body, jsonld, depth: 1 });
 }
 
-function indexPage(list, free) {
+function toolPage(t) {
+  const others = tools.filter(x => x !== t);
+  const body = `
+<div class="in">
+<h1 class="name">${esc(t.h1)}</h1>
+<div class="calc">
+<div class="screen"><div class="lcd" id="tool-lcd" aria-live="polite"><p>${esc(t.lcd[0])}</p>${lcd(t.lcd[1])}</div></div>
+<form id="tool-form" novalidate>${t.form}</form>
+<div id="tool-result">${t.result || ''}<noscript>이 도구는 자바스크립트를 켜야 움직입니다.</noscript></div>
+</div>
+${adSlot('top')}
+</div>
+<article class="sheet"><div class="in two">
+<div class="guide"><p class="lead">${esc(t.description)}</p>${t.body}</div>
+<aside class="basis"><h2>입력한 내용은 어디로 가나요</h2>
+<p>아무 데도 보내지 않습니다. 모두 이 브라우저 안에서 처리하고, 창을 닫으면 사라집니다.</p>
+<p class="updated">마지막 확인: ${esc(t.checked)}</p>
+</aside></div>
+${cfg.ads.provider || dev ? `<div class="in">${adSlot('bottom')}</div>` : ''}
+</article>
+<div class="in more"><nav class="group"><h2>다른 딸깍 도구</h2>${keys(others, '../')}</nav></div>
+<script type="module" src="../tools/${t.slug}.js"></script>`;
+  const jsonld = {
+    '@context': 'https://schema.org', '@type': 'WebApplication', name: t.h1, description: t.description,
+    url: url(`${t.slug}/`), applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', inLanguage: 'ko',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
+  };
+  return layout({ title: `${t.title} | ${cfg.siteName}`, description: t.description, canonical: url(`${t.slug}/`), body, jsonld, depth: 1, note: t.note || '중요한 일에 쓰기 전에는 결과를 한 번 더 확인하세요.' });
+}
+
+function indexPage(list, free, homes) {
   // 분류마다 상자 하나를 쓰고, 계산기가 많은 분류부터 놓는다.
   const inCat = c => list.filter(p => p.category === c);
   const cats = [...new Set(list.map(p => p.category))].sort((a, b) => inCat(b).length - inCat(a).length);
   const now = new Date(Date.now() + 9 * 3600e3).toISOString();
   const games = liveGames(free, Date.now());
+  const open = listedHomes(homes, Date.now());
+  // 줍줍 모음: 때를 놓치면 없어지는 것들. 이름과 hint는 계산기 줄과 같은 모양으로 쓴다.
+  const finds = [
+    { slug: JUPJUP.slug, h1: '무순위 청약 일정', hint: open.length ? `접수 중·예정 ${open.length}곳` : '일정 보기', find: '줍줍 무순위 청약 아파트 잔여세대 임의공급' },
+    { slug: FREE_GAMES.slug, h1: '지금 0원인 게임', hint: games.length ? `${games.length}개` : '목록 보기', find: '줍줍 무료 게임 에픽 스팀 GOG' },
+    { slug: HIDDEN_MONEY.slug, h1: '숨은 돈 찾기', hint: `공식 조회 ${SERVICES.reduce((a, g) => a + g.items.length, 0)}곳`, find: '줍줍 환급금 카드포인트 휴면예금 미환급금 숨은 보험금' },
+  ];
   const body = `
 <div class="face"><div class="in">
 <div class="top"><h1 class="brand">${esc(cfg.siteName)}</h1></div>
 <div class="head">
 <div class="lcd today"><div id="today">${lcd(now.slice(5, 10).replace('-', '.'))}</div><p class="now"><span id="today-day">오늘</span><br><span id="today-week"></span><br><span id="today-left"></span></p></div>
-<form class="find" role="search"><label for="find">무엇을 계산할까요?</label><input id="find" type="search" autocomplete="off" placeholder="연차, 월세, 이자"></form>
+<form class="find" role="search"><label for="find">무엇을 찾으세요?</label><input id="find" type="search" autocomplete="off" placeholder="연차, 월세, 이자"></form>
 </div>
 </div></div>
 <div class="in">
 <div class="groups">
+<section class="group games"><h2>줍줍 모음</h2><ul class="keys">${finds.map(f => `<li data-find="${esc(`${f.h1} ${f.find}`)}"><a class="key" href="./${f.slug}/"><b>${esc(f.h1)}</b><small>${esc(f.hint)}</small></a></li>`).join('')}</ul></section>
+<section class="group games"><h2>딸깍 도구</h2>${keys(tools.map(t => ({ ...t, category: '딸깍 도구' })), './')}</section>
 ${cats.map(c => `<section class="group"><h2>${esc(c)}</h2>${keys(inCat(c), './')}</section>`).join('\n')}
-<section class="group games"><h2>무료 게임</h2><ul class="keys"><li data-find="무료 게임 에픽 스팀 GOG"><a class="key" href="./${FREE_GAMES.slug}/"><b>지금 0원인 게임</b><small>${games.length ? `${games.length}개` : '목록 보기'}</small></a></li></ul></section>
-<p id="none" hidden>그런 계산기는 아직 없습니다. 다른 말로 찾아 보세요.</p>
+<p id="none" hidden>찾는 것이 아직 없습니다. 다른 말로 찾아 보세요.</p>
 </div>
 <p class="promise">계산식마다 공식 근거를 적어 두었습니다. 입력한 값은 이 브라우저 밖으로 나가지 않습니다.</p>
 </div>
@@ -190,9 +253,9 @@ function infoPage(ip) {
   return layout({ title: `${ip.title} | ${cfg.siteName}`, description: ip.description, canonical: url(`${ip.slug}/`), body, depth: 1, ads: false });
 }
 
-// free-games.json은 배포할 때마다 새로 모은다(.github/workflows/pages.yml). 없으면 빈 목록으로 만든다.
-function readFreeGames() {
-  try { return JSON.parse(fs.readFileSync(path.join(root, 'free-games.json'), 'utf8')); } catch { return { updated: null, games: [] }; }
+// 배포할 때마다 새로 모으는 자료(.github/workflows/pages.yml). 없으면 빈 목록으로 만든다.
+function readData(file, empty) {
+  try { return JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')); } catch { return empty; }
 }
 
 function freeGamesPage(data, now) {
@@ -203,37 +266,69 @@ function freeGamesPage(data, now) {
   });
 }
 
+function jupjupPage(data, now) {
+  return layout({
+    title: `${JUPJUP.title} | ${cfg.siteName}`, description: JUPJUP.description, canonical: url(`${JUPJUP.slug}/`),
+    body: jupjupBody(data, now), depth: 1,
+    note: '신청 자격과 날짜는 바뀔 수 있습니다. 신청하기 전에 청약홈의 입주자모집공고를 확인하세요. 이 사이트는 청약 신청을 대신 받지 않습니다.',
+  });
+}
+
+function hiddenMoneyPage(today) {
+  return layout({
+    title: `${HIDDEN_MONEY.title} | ${cfg.siteName}`, description: HIDDEN_MONEY.description, canonical: url(`${HIDDEN_MONEY.slug}/`),
+    body: hiddenMoneyBody(today), depth: 1,
+    note: '운영 시간과 이용 방법은 각 기관 사정에 따라 바뀔 수 있습니다. 이 사이트는 조회나 신청을 대신하지 않습니다.',
+  });
+}
+
+// 내용이 바뀐 주소만 검색엔진에 알리기 위한 표(hashes.json). 확인 시각과 파일 버전처럼 늘 바뀌는 부분은 빼고 계산한다.
+export const contentHash = html => crypto.createHash('sha1').update(html.replace(/\?v=[0-9a-f]{8}/g, '').replace(/<p class="stamp">[\s\S]*?<\/p>/g, '').replace(/<div id="today">[\s\S]*?<\/div>/, '')).digest('hex').slice(0, 12);
+
 function build() {
-  const errors = validate(pages);
+  const errors = [...validate(pages), ...validateTools(tools, pages.map(p => p.slug))];
   if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(path.join(dist, 'lib'), { recursive: true });
   for (const f of fs.readdirSync(path.join(root, 'lib'))) fs.copyFileSync(path.join(root, 'lib', f), path.join(dist, 'lib', f));
+  fs.mkdirSync(path.join(dist, 'tools'), { recursive: true });
   for (const f of CLIENT) fs.copyFileSync(path.join(root, 'client', f), path.join(dist, f));
   fs.copyFileSync(path.join(root, 'site', 'style.css'), path.join(dist, 'style.css'));
-  const free = readFreeGames();
-  fs.writeFileSync(path.join(dist, 'index.html'), indexPage(pages, free));
-  for (const p of pages) {
-    fs.mkdirSync(path.join(dist, p.slug), { recursive: true });
-    fs.writeFileSync(path.join(dist, p.slug, 'index.html'), calcPage(p));
-  }
+  const now = Date.now();
+  const today = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
+  const free = readData('free-games.json', { updated: null, games: [] });
+  const homes = readData('leftover-homes.json', { updated: null, homes: [] });
+  const hashes = {};
+  // slug가 ''이면 첫 화면
+  const write = (slug, html) => {
+    fs.mkdirSync(path.join(dist, slug), { recursive: true });
+    fs.writeFileSync(path.join(dist, slug, 'index.html'), html);
+    hashes[url(slug ? `${slug}/` : '')] = contentHash(html);
+  };
+  write('', indexPage(pages, free, homes));
+  for (const p of pages) write(p.slug, calcPage(p));
+  for (const t of tools) write(t.slug, toolPage(t));
+  write(HIDDEN_MONEY.slug, hiddenMoneyPage(today));
+  write(JUPJUP.slug, jupjupPage(homes, now));
+  fs.writeFileSync(path.join(dist, JUPJUP.slug, 'data.json'), `${JSON.stringify(homes)}\n`);
   const info = infoPages(cfg);
-  for (const ip of info) {
-    fs.mkdirSync(path.join(dist, ip.slug), { recursive: true });
-    fs.writeFileSync(path.join(dist, ip.slug, 'index.html'), infoPage(ip));
-  }
-  fs.mkdirSync(path.join(dist, FREE_GAMES.slug), { recursive: true });
-  fs.writeFileSync(path.join(dist, FREE_GAMES.slug, 'index.html'), freeGamesPage(free, Date.now()));
+  for (const ip of info) write(ip.slug, infoPage(ip));
+  write(FREE_GAMES.slug, freeGamesPage(free, now));
   fs.writeFileSync(path.join(dist, FREE_GAMES.slug, 'data.json'), `${JSON.stringify(free)}\n`);
-  const latest = pages.map(p => p.checked).sort().at(-1);
+  const kst = ms => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
+  const latest = [...pages, ...tools].map(p => p.checked).sort().at(-1);
   const urls = [[url(''), latest], ...pages.map(p => [url(`${p.slug}/`), p.checked]),
-    ...(free.updated ? [[url(`${FREE_GAMES.slug}/`), new Date(free.updated + 9 * 3600e3).toISOString().slice(0, 10)]] : []), ...info.map(ip => [url(`${ip.slug}/`), ip.updated])];
+    ...tools.map(t => [url(`${t.slug}/`), t.checked]), [url(`${HIDDEN_MONEY.slug}/`), HIDDEN_MONEY.checked],
+    ...(homes.updated ? [[url(`${JUPJUP.slug}/`), kst(homes.updated)]] : []), ...(free.updated ? [[url(`${FREE_GAMES.slug}/`), kst(free.updated)]] : []), ...info.map(ip => [url(`${ip.slug}/`), ip.updated])];
   fs.writeFileSync(path.join(dist, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${esc(u)}</loc><lastmod>${d}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   fs.writeFileSync(path.join(dist, '404.html'), layout({ title: `페이지를 찾을 수 없습니다 | ${cfg.siteName}`, description: '요청한 계산기 페이지를 찾을 수 없습니다. 첫 화면에서 다른 계산기를 찾아보세요.', canonical: url(''), body: `<div class="in"><h1 class="name">페이지를 찾을 수 없습니다</h1><div class="calc" style="display:block"><div class="screen"><div class="lcd"><p>없는 주소입니다</p>${lcd('E 404')}</div></div><p style="padding:26px 0 60px;max-width:320px"><a class="key" href="${esc(url(''))}"><b>전체 계산기</b></a></p></div></div>`, depth: 'abs', ads: false }));
   fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${url('sitemap.xml')}\n`);
   fs.writeFileSync(path.join(dist, '.nojekyll'), '');
-  console.log(`dist/ 에 ${pages.length}개 계산기 페이지와 무료 게임 ${liveGames(free, Date.now()).length}개를 만들었습니다.`);
+  fs.writeFileSync(path.join(dist, 'hashes.json'), `${JSON.stringify(hashes, null, 1)}\n`);
+  // IndexNow: 사이트 주인이 알린다는 것을 확인하는 공개 파일 (site/indexnow.mjs)
+  if (cfg.indexNowKey) fs.writeFileSync(path.join(dist, `${cfg.indexNowKey}.txt`), cfg.indexNowKey);
+  console.log(`dist/ 에 ${pages.length}개 계산기, 도구 ${tools.length}개, 무순위 청약 ${listedHomes(homes, now).length}곳, 무료 게임 ${liveGames(free, now).length}개를 만들었습니다.`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) build();

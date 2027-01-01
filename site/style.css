@@ -45,6 +45,7 @@ h1.brand { font-size: clamp(1.7rem, 6vw, 2.5rem); flex: none; }
 .key small { display: block; font-size: .9rem; line-height: 1.4; color: var(--soft); }
 .key.hot { background: var(--orange); color: var(--ink); border-color: var(--orange-edge); }
 .key.hot small { color: var(--ink); }
+button.key { width: 100%; height: auto; font-family: inherit; text-align: center; cursor: pointer; }
 .key:active { transform: translateY(3px); border-color: var(--ink); }
 
 /* 계산기 목록: 분류마다 상자 하나, 그 안의 줄은 모두 같은 높이와 같은 폭 */
@@ -76,7 +77,11 @@ h1.brand { font-size: clamp(1.7rem, 6vw, 2.5rem); flex: none; }
 .screen { position: sticky; top: 0; z-index: 2; margin-top: -1px; padding: 6px 0 20px; }
 input, select { width: 100%; height: 58px; font-family: inherit; font-size: 1.25rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; background-color: var(--paper); border: 4px solid var(--line); padding: 0 12px; appearance: none; -webkit-appearance: none; }
 input:focus, select:focus { outline: 0; border-color: var(--orange-edge); }
-input::placeholder { color: #6a6a67; font-weight: 500; }
+textarea { display: block; width: 100%; font-family: inherit; font-size: 1.05rem; line-height: 1.6; color: var(--ink); background-color: var(--paper); border: 4px solid var(--line); padding: 10px 12px; resize: vertical; }
+textarea:focus { outline: 0; border-color: var(--orange-edge); }
+input[type=file] { height: auto; padding: 10px; font-size: 1rem; font-weight: 500; }
+input::file-selector-button { font: inherit; font-weight: 800; color: var(--ink); background: var(--orange); border: 4px solid var(--orange-edge); padding: 8px 14px; margin-right: 12px; cursor: pointer; }
+input::placeholder, textarea::placeholder { color: #6a6a67; font-weight: 500; }
 input[type=number] { -moz-appearance: textfield; }
 input::-webkit-inner-spin-button { display: none; }
 select { padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(-45deg, transparent 50%, var(--ink) 50%); background-size: 8px 8px; background-position: right 23px center, right 15px center; background-repeat: no-repeat; text-overflow: ellipsis; }
@@ -86,8 +91,11 @@ select { padding-right: 40px; background-image: linear-gradient(45deg, transpare
 .read { display: block; font-size: .95rem; font-weight: 600; line-height: 1.4; padding: 5px 2px 0; }
 .read:empty { display: none; }
 .row { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; padding: 9px 0; border-bottom: 1px solid var(--body-dark); line-height: 1.45; }
-.row b { text-align: right; font-size: 1.08rem; font-variant-numeric: tabular-nums; }
-#calc-result { padding-top: 22px; }
+.row > b { text-align: right; font-size: 1.08rem; font-variant-numeric: tabular-nums; }
+.row small { color: var(--soft); }
+.row > span { overflow-wrap: anywhere; }
+.row .button { flex: none; }
+#calc-result, #tool-result { padding-top: 22px; }
 summary { cursor: pointer; font-weight: 700; padding: 14px 0; }
 .table-wrap { overflow: auto; max-height: 420px; background: var(--paper); border: 4px solid var(--line); }
 table { border-collapse: collapse; width: 100%; font-size: .92rem; font-variant-numeric: tabular-nums; }
@@ -128,13 +136,24 @@ tr.current td { background: var(--yellow); font-weight: 700; }
 .picks .lcd .seg { --max: 2.9rem; justify-content: flex-start; }
 .picks .key { height: auto; text-align: center; margin-top: 12px; font-weight: 800; font-size: 1.08rem; padding: 10px; }
 .small-games { margin: 14px 0 44px; }
-.small-games li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 18px; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--rule); }
+.small-games li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 18px; align-items: center; align-content: start; padding: 13px 0; border-bottom: 1px solid var(--rule); }
 .small-games li:first-child { border-top: 1px solid var(--soft); }
 .small-games h3 { font-size: 1.12rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.35; }
 .small-games .info, .small-games .price { font-size: .95rem; line-height: 1.5; color: var(--soft); }
 .small-games .price b { color: var(--red); }
-.small-games .button { grid-column: 2; grid-row: 1 / span 3; font-weight: 700; text-decoration: none; padding: 6px 14px; background: var(--yellow); border: 4px solid var(--yellow-edge); white-space: nowrap; }
-.small-games .button:active { background: var(--orange); }
+.small-games .button { grid-column: 2; grid-row: 1 / span 3; }
+.small-games .button, .row .button { font-weight: 700; text-decoration: none; padding: 6px 14px; background: var(--yellow); border: 4px solid var(--yellow-edge); white-space: nowrap; }
+.small-games .button:active, .row .button:active { background: var(--orange); }
+.money .say { font-size: 1rem; line-height: 1.55; margin-top: 2px; }
+
+/* 무순위 청약 */
+.empty { background: var(--paper); border: 4px solid var(--line); padding: 20px 16px; margin: 20px 0 44px; font-weight: 600; }
+.picks .tag { font-weight: 700; }
+.picks dl { margin: 12px 0 0; }
+.picks dl div { display: flex; gap: 14px; padding: 6px 0; border-top: 1px solid var(--rule); line-height: 1.5; }
+.picks dt { flex: none; width: 3.4em; color: var(--soft); }
+.picks dd { margin: 0; font-weight: 600; }
+.homes .left { display: inline; }
 .sheet > .in > h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.03em; }
 .sheet > .in > h2 + p { max-width: 40em; }
 .left { font-weight: 800; color: #a02f22; white-space: nowrap; }
@@ -156,7 +175,7 @@ footer.site a { display: inline-block; padding: 4px 0; }
   .screen { grid-column: 1 / -1; padding-bottom: 26px; }
   .screen .lcd { padding-bottom: 24px; }
   .screen .seg { --max: 5.4rem; margin-top: 0; }
-  #calc-result { padding-top: 15px; }
+  #calc-result, #tool-result { padding-top: 15px; }
   .sheet { padding: 56px 0 64px; }
   .two { display: grid; grid-template-columns: minmax(0, 40em) minmax(0, 1fr); gap: 72px; }
   .basis { margin: 0; border-top: 1px solid var(--soft); padding-top: 14px; }

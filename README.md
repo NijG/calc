@@ -14,6 +14,9 @@
 
 - `lib/<name>.js` 계산 함수. 브라우저와 테스트가 같은 파일을 쓴다.
 - `site/pages.mjs` 페이지 정의(제목, 설명, 입력, 출력, 본문, 근거).
+- `site/tools.mjs` 딸깍 도구 정의. 화면 동작은 `client/tools/<slug>.js`.
+- `site/leftover-homes.mjs`, `site/leftover-homes-page.mjs` 무순위 청약 일정(`/jupjup/`). `site/free-games*.mjs` 무료 게임. `site/hidden-money.mjs` 숨은 돈 찾기.
+- `site/indexnow.mjs` 배포 뒤 바뀐 주소를 검색엔진에 알림. `site/health.mjs` 공개된 사이트 점검.
 - `site/info.mjs` 안내 페이지(`/about/` 사이트 소개, `/privacy/` 개인정보처리방침). 광고 심사에 필요하다. 광고를 켜거나 수집하는 정보가 바뀌면 개인정보처리방침과 `updated`를 고친다.
 - `client/app.js` 페이지의 폼을 계산 함수에 연결하는 공통 스크립트. `client/lcd.js` 액정 숫자(빌드와 브라우저 공용), `client/home.js` 첫 화면의 날짜와 찾기.
 - `site/style.css` 탁상용 계산기 모양의 디자인. 원칙은 CLAUDE.md의 "화면 디자인"에 있다.

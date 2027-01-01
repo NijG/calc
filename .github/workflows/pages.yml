@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # 무료 게임 목록을 새로 모아 다시 배포한다 (UTC). 에픽은 한국 시간 새벽 1시(여름에는 0시)에 게임을 바꾼다.
+  # 무료 게임과 무순위 청약 목록을 새로 모아 다시 배포한다 (UTC). 에픽은 한국 시간 새벽 1시(여름에는 0시)에 게임을 바꾼다.
   # GitHub의 예약 실행은 늦어질 수 있어 그 직후에 두 번 실행한다.
   schedule:
     - cron: '9 15 * * *'
@@ -40,10 +40,20 @@ jobs:
         run: node site/free-games.mjs
         continue-on-error: true
         timeout-minutes: 5
+      - name: Collect leftover home applications
+        run: node site/leftover-homes.mjs
+        continue-on-error: true
+        timeout-minutes: 3
       - name: Build
         run: node build.mjs
+      - name: Keep the published page hashes
+        run: curl -fsS https://nijg.github.io/calc/hashes.json -o previous-hashes.json || echo '{}' > previous-hashes.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Tell search engines which pages changed
+        run: node site/indexnow.mjs previous-hashes.json dist/hashes.json ${{ github.event_name == 'workflow_dispatch' && '--all' || '' }}
+        continue-on-error: true
+        timeout-minutes: 5

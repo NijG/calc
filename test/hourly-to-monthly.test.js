@@ -11,6 +11,12 @@ test('2026년 최저임금 10,320원, 주 40시간이면 209시간, 2,156,880원
   assert.equal(r.yearly, 25882560);
 });
 
+test('2027년 최저임금 10,700원, 주 40시간이면 2,236,300원 (고용노동부고시 제2026-60호)', () => {
+  const r = hourlyMonthly({ mode: 'toMonthly', amount: 10700, weeklyHours: 40 });
+  assert.equal(r.monthly, 2236300);
+  assert.equal(r.yearly, 26835600);
+});
+
 test('주 20시간: 주휴 4시간, (24 × 365 ÷ 84 = 104.29) → 104시간', () => {
   const r = hourlyMonthly({ mode: 'toMonthly', amount: 10000, weeklyHours: 20 });
   assert.equal(r.holidayHours, 4);

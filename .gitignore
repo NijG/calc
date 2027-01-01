@@ -1,3 +1,5 @@
 dist/
 node_modules/
 free-games.json
+leftover-homes.json
+previous-hashes.json
